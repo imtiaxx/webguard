@@ -9,6 +9,8 @@
 </head>
 <body data-theme="dark">
 
+  <a class="skip-link" href="#content">Skip to main content</a>
+
   <div class="app">
 
     <!-- ================= SIDEBAR ================= -->
@@ -21,6 +23,10 @@
           </svg>
         </span>
         <span class="brand-text">WebGrowth <em>AI</em></span>
+        <span class="brand-badge" aria-label="Development build">Demo</span>
+        <button class="icon-btn collapse-btn" id="collapseBtn" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
       </div>
 
       <nav class="sidebar-nav" id="sidebarNav" aria-label="Dashboard navigation">
@@ -95,28 +101,75 @@
           <h1 class="topbar-title" id="pageTitle">Dashboard</h1>
         </div>
 
-        <div class="site-selector" id="siteSelector">
-          <span class="status-dot"></span>
+        <div class="site-selector" id="siteSelector" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" aria-label="Website selector">
+          <span class="status-dot" id="siteStatusDot"></span>
           <span class="site-selector-name" id="siteSelectorName">—</span>
           <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          <div class="dropdown site-menu" id="siteMenu" role="menu" aria-label="Website options">
+            <div class="site-menu-current">
+              <span class="status-dot"></span>
+              <div>
+                <p class="site-menu-label">Current website</p>
+                <p class="site-menu-domain" id="siteMenuDomain">—</p>
+              </div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" id="connectSiteBtn" role="menuitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              Connect Website
+            </button>
+            <button class="dropdown-item danger" id="removeSiteBtn" role="menuitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+              Remove Website
+            </button>
+            <p class="dropdown-note">Websites are stored locally in this demo build.</p>
+          </div>
         </div>
 
         <div class="topbar-right">
-          <div class="topbar-search">
+          <div class="topbar-search" id="searchWrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" id="topSearch" placeholder="Search issues, pages..." aria-label="Search" autocomplete="off" />
+            <input type="search" id="topSearch" placeholder="Search issues, pages..." aria-label="Search issues and pages" autocomplete="off" aria-expanded="false" aria-controls="searchPanel" />
+            <div class="search-panel" id="searchPanel" hidden></div>
           </div>
           <div class="notif-wrap">
-            <button class="icon-btn" id="notifBtn" aria-label="Notifications">
+            <button class="icon-btn" id="notifBtn" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
-              <span class="notif-dot"></span>
+              <span class="notif-dot" id="notifDot" hidden></span>
             </button>
-            <div class="notif-dropdown" id="notifDropdown">
-              <p class="notif-head">Notifications</p>
+            <div class="notif-dropdown" id="notifDropdown" aria-label="Notifications panel">
+              <div class="notif-head">
+                <p>Notifications</p>
+                <button class="text-link btn-sm" id="notifReadAll">Mark all read</button>
+              </div>
               <ul class="notif-list" id="notifList"></ul>
+              <p class="notif-empty" id="notifEmpty" hidden>No notifications.</p>
+              <div class="notif-foot">
+                <button class="btn btn-ghost btn-sm" id="notifClear">Clear all</button>
+              </div>
             </div>
           </div>
-          <span class="user-avatar top-avatar">JD</span>
+          <div class="user-menu-wrap">
+            <button class="user-avatar top-avatar" id="userMenuBtn" aria-label="User menu" aria-haspopup="menu" aria-expanded="false">JD</button>
+            <div class="dropdown user-menu" id="userMenu" role="menu" aria-label="User menu">
+              <div class="user-menu-head">
+                <span class="user-avatar">JD</span>
+                <div>
+                  <p class="user-menu-name" id="userMenuName">Jordan Davis</p>
+                  <p class="user-menu-email" id="userMenuEmail">jordan@company.com</p>
+                </div>
+              </div>
+              <div class="dropdown-divider"></div>
+              <a class="dropdown-item" href="#/settings" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.09a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
+                Settings
+              </a>
+              <button class="dropdown-item danger" id="userLogoutBtn" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                Log out
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -128,11 +181,11 @@
             <div class="empty-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/><path d="m21 3-9 9M3 21l3-3 6 6 3-3-6-6-3 3z"/></svg>
             </div>
-            <h2>Analyze Your Website</h2>
-            <p class="empty-sub">Enter your website URL to begin. WebGrowth AI will scan, analyze and score it automatically.</p>
+            <h2>Connect your website</h2>
+            <p class="empty-sub">Connect your website to start your first audit. WebGrowth AI will scan, analyze and score it automatically.</p>
             <form id="emptyForm" class="empty-form" novalidate>
               <input type="url" id="emptyUrl" class="empty-input" placeholder="https://yourwebsite.com" value="https://mybusiness.com" required />
-              <button type="submit" class="btn btn-primary">Analyze Website</button>
+              <button type="submit" class="btn btn-primary">Connect Website</button>
             </form>
             <p class="empty-hint">Free scan &bull; No signup needed &bull; Results in minutes</p>
           </div>
@@ -141,6 +194,42 @@
         <!-- ============ DASHBOARD ============ -->
         <section class="view" id="view-dashboard">
           <div class="content-inner">
+
+            <div class="state-banner" id="stateBanner" hidden>
+              <span class="state-banner-icon" aria-hidden="true">!</span>
+              <div class="state-banner-body">
+                <p class="state-banner-title" id="stateBannerTitle"></p>
+                <p class="state-banner-text" id="stateBannerText"></p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="stateBannerBtn" hidden></button>
+            </div>
+
+            <div id="dashReady" hidden>
+              <div class="empty-card empty-card-sm">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+                </div>
+                <h2>Your website is ready for its first analysis</h2>
+                <p class="empty-sub" id="dashReadySite">—</p>
+                <button class="btn btn-primary" id="dashAnalyzeBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+                  Analyze Website
+                </button>
+              </div>
+            </div>
+
+            <div id="dashFailed" hidden>
+              <div class="empty-card empty-card-sm">
+                <div class="empty-icon empty-icon-error">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+                </div>
+                <h2>We couldn't complete the website analysis</h2>
+                <p class="empty-sub">Check the address and try again.</p>
+                <button class="btn btn-primary" id="dashRetryBtn">Try Again</button>
+              </div>
+            </div>
+
+            <div id="dashContent">
 
             <!-- Website control bar -->
             <div class="control-bar">
@@ -176,7 +265,7 @@
                     <span class="badge badge-good" id="mainScoreStatus">Good</span>
                     <span class="growth-change up" id="mainScoreChange">↑ +6 since previous audit</span>
                   </div>
-                  <p class="growth-caption">Overall health of mybusiness.com across all five categories.</p>
+                  <p class="growth-caption" id="growthCaption">Overall health of mybusiness.com across all five categories.</p>
                 </div>
               </div>
             </div>
@@ -417,24 +506,36 @@
                 <button class="chip" data-cat="Accessibility">Accessibility</button>
                 <button class="chip" data-cat="AI Visibility">AI Visibility</button>
               </div>
+              <div class="chip-control" id="statusFilter">
+                <button class="chip active" data-status="all">All Statuses</button>
+                <button class="chip" data-status="Open">Open</button>
+                <button class="chip" data-status="In Progress">In Progress</button>
+                <button class="chip" data-status="Resolved">Resolved</button>
+                <button class="chip" data-status="Ignored">Ignored</button>
+              </div>
             </div>
 
             <div class="card table-card">
-              <table class="table">
+              <table class="table table-sortable">
                 <thead>
                   <tr>
-                    <th>Issue</th>
-                    <th>Category</th>
-                    <th>Severity</th>
-                    <th>Affected Pages</th>
-                    <th>Priority</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th scope="col" data-sort="title">Issue</th>
+                    <th scope="col" data-sort="category">Category</th>
+                    <th scope="col" data-sort="severity">Severity</th>
+                    <th scope="col" data-sort="affectedPages">Affected Pages</th>
+                    <th scope="col" data-sort="priorityScore">Priority</th>
+                    <th scope="col" data-sort="status">Status</th>
+                    <th scope="col" class="col-actions">Action</th>
                   </tr>
                 </thead>
                 <tbody id="issuesList"></tbody>
               </table>
               <p class="list-empty" id="issuesEmpty" hidden>No issues match your filters.</p>
+              <div class="pagination" id="issuesPagination" hidden>
+                <button class="btn btn-ghost btn-sm" id="issuesPrev" aria-label="Previous page">← Prev</button>
+                <span class="pagination-info" id="issuesPageInfo"></span>
+                <button class="btn btn-ghost btn-sm" id="issuesNext" aria-label="Next page">Next →</button>
+              </div>
             </div>
           </div>
         </section>
@@ -454,20 +555,25 @@
               </div>
             </div>
             <div class="card table-card">
-              <table class="table">
+              <table class="table table-sortable">
                 <thead>
                   <tr>
-                    <th>URL</th>
-                    <th>HTTP Status</th>
-                    <th>SEO Score</th>
-                    <th>Performance</th>
-                    <th>Issues</th>
-                    <th>Indexability</th>
+                    <th scope="col" data-sort="path">URL</th>
+                    <th scope="col" data-sort="status">HTTP Status</th>
+                    <th scope="col" data-sort="seo">SEO Score</th>
+                    <th scope="col" data-sort="perf">Performance</th>
+                    <th scope="col" data-sort="issuesCount">Issues</th>
+                    <th scope="col" data-sort="indexable">Indexability</th>
                   </tr>
                 </thead>
                 <tbody id="pagesList"></tbody>
               </table>
               <p class="list-empty" id="pagesEmpty" hidden>No pages match your search.</p>
+              <div class="pagination" id="pagesPagination" hidden>
+                <button class="btn btn-ghost btn-sm" id="pagesPrev" aria-label="Previous page">← Prev</button>
+                <span class="pagination-info" id="pagesPageInfo"></span>
+                <button class="btn btn-ghost btn-sm" id="pagesNext" aria-label="Next page">Next →</button>
+              </div>
             </div>
           </div>
         </section>
@@ -583,11 +689,11 @@
                 <h2 class="card-title">Account</h2>
                 <div class="field">
                   <label for="setName">Name</label>
-                  <input type="text" id="setName" value="Jordan Davis" />
+                  <input type="text" id="setName" data-pref="account.name" value="Jordan Davis" />
                 </div>
                 <div class="field">
                   <label for="setEmail">Email</label>
-                  <input type="email" id="setEmail" value="jordan@company.com" />
+                  <input type="email" id="setEmail" data-pref="account.email" value="jordan@company.com" />
                 </div>
                 <div class="field">
                   <label for="setPassword">Password</label>
@@ -600,11 +706,11 @@
                 <h2 class="card-title">Website</h2>
                 <div class="field">
                   <label for="setUrl">Website URL</label>
-                  <input type="url" id="setUrl" value="https://mybusiness.com" />
+                  <input type="url" id="setUrl" data-pref="website.url" value="https://mybusiness.com" />
                 </div>
                 <div class="field">
                   <label for="setMaxPages">Max Pages to Crawl</label>
-                  <select id="setMaxPages">
+                  <select id="setMaxPages" data-pref="crawl.maxPages">
                     <option>100</option>
                     <option selected>250</option>
                     <option>500</option>
@@ -613,13 +719,14 @@
                 </div>
                 <div class="field">
                   <label for="setDepth">Crawl Depth</label>
-                  <select id="setDepth">
+                  <select id="setDepth" data-pref="crawl.depth">
                     <option>1</option>
                     <option selected>2</option>
                     <option>3</option>
                     <option>5</option>
                   </select>
                 </div>
+                <p class="field-hint">Crawl settings are used on the next audit (local demo storage).</p>
                 <button class="btn btn-primary" data-save="website">Save Website Settings</button>
               </div>
 
@@ -630,28 +737,28 @@
                     <strong>Audit completed</strong>
                     <small>When a website scan finishes</small>
                   </div>
-                  <label class="switch"><input type="checkbox" checked /><span></span></label>
+                  <label class="switch"><input type="checkbox" data-pref="notify.auditCompleted" checked /><span></span></label>
                 </div>
                 <div class="toggle-row">
                   <div>
                     <strong>Critical issue detected</strong>
                     <small>When a critical problem appears</small>
                   </div>
-                  <label class="switch"><input type="checkbox" checked /><span></span></label>
+                  <label class="switch"><input type="checkbox" data-pref="notify.criticalIssue" checked /><span></span></label>
                 </div>
                 <div class="toggle-row">
                   <div>
                     <strong>Score change</strong>
                     <small>When your growth score moves</small>
                   </div>
-                  <label class="switch"><input type="checkbox" /><span></span></label>
+                  <label class="switch"><input type="checkbox" data-pref="notify.scoreChange" /><span></span></label>
                 </div>
                 <div class="toggle-row">
                   <div>
                     <strong>Monitoring alerts</strong>
                     <small>Uptime and availability alerts</small>
                   </div>
-                  <label class="switch"><input type="checkbox" /><span></span></label>
+                  <label class="switch"><input type="checkbox" data-pref="notify.monitoring" /><span></span></label>
                 </div>
                 <button class="btn btn-primary" data-save="notifications">Save Preferences</button>
               </div>
@@ -664,6 +771,7 @@
                   <button class="btn btn-ghost" data-theme-btn="light">Light mode</button>
                 </div>
                 <button class="btn btn-primary" data-save="appearance">Save Appearance</button>
+                <p class="field-hint save-hint">Themes are saved locally on your device.</p>
               </div>
             </div>
           </div>
@@ -674,7 +782,7 @@
   </div>
 
   <!-- ================= SCAN OVERLAY ================= -->
-  <div class="scan-overlay" id="scanOverlay" aria-hidden="true">
+  <div class="scan-overlay" id="scanOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
     <div class="scan-card">
       <div class="scan-head">
         <span class="scan-spinner" aria-hidden="true"></span>
@@ -693,9 +801,31 @@
     </div>
   </div>
 
+  <!-- ================= CONNECT WEBSITE MODAL ================= -->
+  <div class="modal-backdrop" id="connectModal" aria-hidden="true">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="connectModalTitle">
+      <div class="modal-head">
+        <h2 class="card-title" id="connectModalTitle">Connect Website</h2>
+        <button class="icon-btn modal-close" id="connectModalClose" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="connectForm" novalidate>
+          <div class="field">
+            <label for="connectUrl">Website URL</label>
+            <input type="url" id="connectUrl" placeholder="https://yourwebsite.com" value="https://mybusiness.com" required />
+          </div>
+          <p class="field-hint">We'll scan the public pages of this website (simulated in this demo build).</p>
+          <button type="submit" class="btn btn-primary btn-block">Connect &amp; Analyze</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= REPORT MODAL ================= -->
   <div class="modal-backdrop" id="reportModal" aria-hidden="true">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
       <div class="modal-head">
         <h2 class="card-title" id="reportModalTitle">Website Audit Report</h2>
         <button class="icon-btn modal-close" id="reportModalClose" aria-label="Close">
@@ -709,9 +839,29 @@
     </div>
   </div>
 
+  <!-- ================= CONFIRM MODAL ================= -->
+  <div class="modal-backdrop" id="confirmModal" aria-hidden="true">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-head">
+        <h2 class="card-title" id="confirmModalTitle">Are you sure?</h2>
+        <button class="icon-btn modal-close" id="confirmModalClose" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text" id="confirmModalText"></p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="confirmCancel">Cancel</button>
+        <button class="btn btn-danger" id="confirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 
   <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/script.js"></script>
 </body>
 </html>

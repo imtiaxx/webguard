@@ -1,45 +1,53 @@
 /* ==========================================================================
    WebGrowth AI — Dashboard Scripts
-   Modules:
-   1. State, helpers & dataset access
-   2. Router & view switching
-   3. Sidebar, mobile menu, topbar, notifications
-   4. Search
-   5. Empty state + scan simulation
-   6. Dashboard renderers (categories, AI summary, AI insights, priorities)
-   7. Trend chart
-   8. Issues + filters + issue detail
-   9. Pages + page detail
-   10. AI Advisor (mock AI — data in D.ai.chat)
-   11. Growth plan
-   12. Reports + modal
-   13. Settings & theme
-   14. Init
+   --------------------------------------------------------------------------
+   Architecture
+     appState   — single source of truth for UI state (website, status, data)
+     WGA_API    — the only boundary touched for data (js/api.js)
+     WGA_DATA   — demo store (js/data.js). The UI never reads it directly.
+     render*()  — one function per view/section; called after every change.
+
+   Website states
+     none       — no website connected (empty state shown)
+     connected  — website set, no audit yet
+     scanning   — audit in progress (overlay)
+     completed  — audit available (dashboard + all views render)
+     failed     — last audit failed (error state + banner)
+
+   Sections
+     1. Helpers & appState
+     2. Toast + modal systems
+     3. Website state machine
+     4. Router
+     5. Sidebar (collapse, mobile drawer)
+     6. Header (site selector, search, notifications, user menu)
+     7. Scan manager
+     8. Dashboard renderers
+     9. Issues (filters, sort, pagination) + detail
+     10. Pages + detail
+     11. AI Advisor
+     12. Growth plan
+     13. Reports + modal
+     14. Settings & theme
+     15. Init
    ========================================================================== */
 (function () {
   "use strict";
 
-var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var LS_WEBSITE = "wga_website";
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var LS_THEME = "wga_theme";
-  var DEFAULT_WEBSITE = "mybusiness.com";
+  var LS_PREFS = "wga_prefs";
+  var LS_COLLAPSED = "wga_sidebar_collapsed";
+  var API = window.WGA_API;
   var D = window.WGA_DATA;
+  var ISSUES_PER_PAGE = 10;
+  var PAGES_PER_PAGE = 6;
 
   /* ------------------------------------------------------------------------
-     1. State, helpers & dataset access
+     1. Helpers & appState
       ------------------------------------------------------------------------ */
-  if (!localStorage.getItem(LS_WEBSITE)) localStorage.setItem(LS_WEBSITE, DEFAULT_WEBSITE);
-
-  var state = {
-    website: localStorage.getItem(LS_WEBSITE) || DEFAULT_WEBSITE,
-    lastScan: "Today, 7:42 PM",
-    theme: localStorage.getItem(LS_THEME) || "dark",
-    filters: { severity: "all", category: "all", search: "" },
-    range: "7d",
-    pendingAsk: ""
-  };
-
   function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -47,40 +55,24 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     });
   }
 
-  function toast(message, type) {
-    var wrap = $("#toastWrap");
-    var t = document.createElement("div");
-    t.className = "toast " + (type || "info");
-    t.innerHTML = '<span class="toast-icon"></span><span>' + esc(message) + "</span>";
-    wrap.appendChild(t);
-    setTimeout(function () {
-      t.classList.add("out");
-      setTimeout(function () { t.remove(); }, 300);
-    }, 3200);
-  }
-
-  function deriveDomain(url) {
-    return url.replace(/^https?:\/\//i, "").replace(/\/.*$/, "").replace(/^www\./i, "");
-  }
-
-  function statusOf(score) {
-    if (score >= 90) return { text: "Excellent", cls: "excellent" };
-    if (score >= 80) return { text: "Good", cls: "good" };
-    if (score >= 70) return { text: "Needs Attention", cls: "attention" };
-    return { text: "At Risk", cls: "poor" };
-  }
-
-  function issueById(id) {
-    return D.issues.filter(function (x) { return x.id === id; })[0];
-  }
-
-  var ICONS = {
-    seo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
-    technical: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4L14.5 12l-2.5-2.5 2.7-3.2z"/></svg>',
-    performance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>',
-    accessibility: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
-    ai: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 4v5M8 9V7a4 4 0 0 1 8 0v2"/></svg>',
-    report: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>'
+  var appState = {
+    website: "",
+    status: "none",               // none | connected | scanning | completed | failed
+    audit: null,
+    issues: [],
+    pages: [],
+    plan: [],
+    reports: [],
+    scores: [],
+    notifications: [],
+    notifRead: [],
+    theme: localStorage.getItem(LS_THEME) || "dark",
+    filters: { severity: "all", category: "all", status: "all", search: "" },
+    sort: { issues: { key: "priorityScore", dir: "desc" }, pages: { key: "path", dir: "asc" } },
+    page: { issues: 1, pages: 1 },
+    range: "7d",
+    pendingAsk: "",
+    scanning: false
   };
 
   var SEV = {
@@ -97,9 +89,182 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     "Ignored": { label: "Ignored", cls: "status-ignored" }
   };
 
+  var ICONS = {
+    seo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+    technical: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4L14.5 12l-2.5-2.5 2.7-3.2z"/></svg>',
+    performance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>',
+    accessibility: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+    ai: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 4v5M8 9V7a4 4 0 0 1 8 0v2"/></svg>',
+    report: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>'
+  };
+
+  function statusOf(score) {
+    if (score >= 90) return { text: "Excellent", cls: "excellent" };
+    if (score >= 80) return { text: "Good", cls: "good" };
+    if (score >= 70) return { text: "Needs Attention", cls: "attention" };
+    return { text: "At Risk", cls: "poor" };
+  }
+
+  function issueById(id) {
+    for (var i = 0; i < appState.issues.length; i++) {
+      if (appState.issues[i].id === parseInt(id, 10)) return appState.issues[i];
+    }
+    return null;
+  }
+
+  function addActivity(title, time, icon) {
+    D.activity.unshift({ icon: icon || "ok", title: title, time: time || "Just now" });
+    if (D.activity.length > 8) D.activity.pop();
+  }
+
   /* ------------------------------------------------------------------------
-     2. Router & view switching
-     ------------------------------------------------------------------------ */
+     2. Toast + modal systems
+      ------------------------------------------------------------------------ */
+  function toast(message, type) {
+    var wrap = $("#toastWrap");
+    var t = document.createElement("div");
+    t.className = "toast " + (type || "info");
+    t.setAttribute("role", "status");
+    t.innerHTML = '<button class="toast-close" aria-label="Dismiss notification">✕</button>' +
+      '<span class="toast-icon"></span><span class="toast-body">' + esc(message) + "</span>";
+    t.querySelector(".toast-close").addEventListener("click", function () { dismissToast(t); });
+    wrap.appendChild(t);
+    setTimeout(function () { dismissToast(t); }, 3600);
+  }
+
+  function dismissToast(t) {
+    if (!t || t.classList.contains("out")) return;
+    t.classList.add("out");
+    setTimeout(function () { t.remove(); }, 300);
+  }
+
+  var modalStack = [];
+  var lastFocus = null;
+
+  function openModal(id) {
+    var backdrop = document.getElementById(id);
+    if (!backdrop) return;
+    backdrop.classList.add("open");
+    backdrop.setAttribute("aria-hidden", "false");
+    modalStack.push(backdrop);
+    if (!lastFocus) lastFocus = document.activeElement;
+    document.body.classList.add("no-scroll");
+    var firstFocusable = backdrop.querySelector("button, input, select, a, [tabindex]");
+    if (firstFocusable) firstFocusable.focus();
+    if (backdrop.id === "connectModal" && $("#connectUrl")) $("#connectUrl").select();
+  }
+
+  function closeModal(backdrop) {
+    if (!backdrop) return;
+    backdrop.classList.remove("open");
+    backdrop.setAttribute("aria-hidden", "true");
+    modalStack = modalStack.filter(function (m) { return m !== backdrop; });
+    if (modalStack.length === 0) {
+      document.body.classList.remove("no-scroll");
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+      lastFocus = null;
+    } else {
+      modalStack[modalStack.length - 1].focus();
+    }
+  }
+
+  function closeTopModal() {
+    if (!modalStack.length) return;
+    closeModal(modalStack[modalStack.length - 1]);
+  }
+
+  function confirmDialog(opts) {
+    $("#confirmModalTitle").textContent = opts.title || "Are you sure?";
+    $("#confirmModalText").textContent = opts.text || "";
+    $("#confirmOk").textContent = opts.okLabel || "Confirm";
+    $("#confirmOk").classList.toggle("btn-danger", !!opts.danger);
+    $("#confirmOk").classList.toggle("btn-primary", !opts.danger);
+    $("#confirmOk").onclick = function () {
+      closeModal($("#confirmModal"));
+      if (opts.onConfirm) opts.onConfirm();
+    };
+    openModal("confirmModal");
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (modalStack.length) closeTopModal();
+      else closeAllDropdowns();
+    }
+    if (e.key === "Tab" && modalStack.length) {
+      var modal = modalStack[modalStack.length - 1];
+      var focusables = $$("button, input, select, a, [tabindex]", modal).filter(function (el) {
+        return !el.disabled && el.tabIndex !== -1 && el.offsetParent !== null;
+      });
+      if (!focusables.length) { e.preventDefault(); return; }
+      var first = focusables[0], lastF = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastF.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastF) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  $$(".modal-backdrop").forEach(function (backdrop) {
+    backdrop.addEventListener("mousedown", function (e) {
+      if (e.target === backdrop) closeModal(backdrop);
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     3. Website state machine
+      ------------------------------------------------------------------------ */
+  function setWebsiteState(status, website, audit) {
+    appState.status = status;
+    if (website !== undefined) appState.website = website || "";
+    if (audit !== undefined) appState.audit = audit;
+    updateSiteLabels();
+    updateDashboardStates();
+  }
+
+  function updateDashboardStates() {
+    var st = appState.status;
+    $("#dashContent").hidden = st !== "completed";
+    $("#dashReady").hidden = st !== "connected";
+    $("#dashFailed").hidden = st !== "failed";
+    if (st === "connected") $("#dashReadySite").textContent = appState.website || "—";
+
+    var banner = $("#stateBanner");
+    if (st === "failed") {
+      banner.hidden = false;
+      banner.classList.remove("warn");
+      banner.classList.add("error");
+      $("#stateBannerTitle").textContent = "Audit failed";
+      $("#stateBannerText").textContent = "We couldn't complete the analysis of " + appState.website + ". Check the address and try again.";
+      var btn = $("#stateBannerBtn");
+      btn.hidden = false;
+      btn.textContent = "Try Again";
+      btn.onclick = function () { startScan(); };
+    } else {
+      banner.hidden = true;
+    }
+  }
+
+  function connectAndScan(url) {
+    API.connectWebsite(url).then(function (site) {
+      setWebsiteState("connected", site, null);
+      startScan();
+    }).catch(function (err) {
+      toast(err.message || "Could not connect website", "error");
+    });
+  }
+
+  function disconnectWebsite() {
+    API.disconnectWebsite().then(function () {
+      setWebsiteState("none", "", null);
+      renderNotifications();
+      toast("Website disconnected", "info");
+      if (!location.hash || location.hash === "#/dashboard") history.replaceState(null, "", "#/");
+      route();
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     4. Router
+      ------------------------------------------------------------------------ */
   var VIEWS = [
     { id: "view-empty", title: "Website Overview" },
     { id: "view-dashboard", title: "Website Overview" },
@@ -118,7 +283,8 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       var el = document.getElementById(v.id);
       if (el) el.classList.toggle("active", v.id === id);
     });
-    $("#pageTitle").textContent = VIEWS.filter(function (v) { return v.id === id; })[0].title;
+    var v = VIEWS.filter(function (x) { return x.id === id; })[0];
+    if (v) $("#pageTitle").textContent = v.title;
   }
 
   function normalizeCategory(param) {
@@ -132,16 +298,21 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   }
 
   function setActiveNav(routeName) {
-    document.querySelectorAll(".nav-item[data-route]").forEach(function (item) {
+    $$(".nav-item[data-route]").forEach(function (item) {
       item.classList.toggle("active", item.getAttribute("data-route") === routeName);
     });
+  }
+
+  function currentViewName() {
+    var parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    return parts[0] || "dashboard";
   }
 
   function route() {
     var parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
     var view = parts[0] || "dashboard";
 
-    if (!state.website) {
+    if (appState.status === "none") {
       if (view === "advisor") {
         showView("view-advisor");
         setActiveNav("advisor");
@@ -153,21 +324,27 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       showView("view-empty");
       setActiveNav("");
       updateSiteLabels();
+      closeMobileNav();
       return;
     }
 
     var normalized;
     switch (view) {
       case "issues":
-        state.filters.severity = "all";
+        appState.filters.severity = "all";
+        appState.filters.status = "all";
         normalized = normalizeCategory(parts[1]);
-        state.filters.category = normalized;
-        document.querySelectorAll("#categoryFilter .chip").forEach(function (c) {
+        appState.filters.category = normalized;
+        $$("#categoryFilter .chip").forEach(function (c) {
           c.classList.toggle("active", c.getAttribute("data-cat") === normalized);
         });
-        document.querySelectorAll("#severityFilter .seg-btn").forEach(function (b) {
+        $$("#severityFilter .seg-btn").forEach(function (b) {
           b.classList.toggle("active", b.getAttribute("data-sev") === "all");
         });
+        $$("#statusFilter .chip").forEach(function (c) {
+          c.classList.toggle("active", c.getAttribute("data-status") === "all");
+        });
+        appState.page.issues = 1;
         showView("view-issues");
         renderIssues();
         break;
@@ -175,6 +352,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         renderIssueDetail(parseInt(parts[1], 10));
         break;
       case "pages":
+        appState.page.pages = 1;
         showView("view-pages");
         renderPages();
         break;
@@ -210,12 +388,13 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   window.addEventListener("hashchange", route);
 
   /* ------------------------------------------------------------------------
-     3. Sidebar, mobile menu, topbar, notifications
-     ------------------------------------------------------------------------ */
+     5. Sidebar (collapse + mobile drawer)
+      ------------------------------------------------------------------------ */
   function closeMobileNav() {
     $("#sidebar").classList.remove("open");
     $("#sidebarOverlay").classList.remove("open");
     $("#menuBtn").classList.remove("open");
+    $("#menuBtn").setAttribute("aria-expanded", "false");
     document.body.classList.remove("no-scroll");
   }
 
@@ -223,19 +402,166 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     var open = $("#sidebar").classList.toggle("open");
     $("#sidebarOverlay").classList.toggle("open", open);
     this.classList.toggle("open", open);
+    this.setAttribute("aria-expanded", open ? "true" : "false");
     document.body.classList.toggle("no-scroll", open);
   });
 
   $("#sidebarOverlay").addEventListener("click", closeMobileNav);
 
-  document.querySelectorAll(".nav-item[data-route]").forEach(function (item) {
+  $$(".nav-item[data-route]").forEach(function (item) {
     item.addEventListener("click", function () { setTimeout(closeMobileNav, 60); });
+    item.setAttribute("tabindex", "0");
+  });
+
+  function applySidebarCollapsed(collapsed) {
+    $("#sidebar").classList.toggle("collapsed", collapsed);
+    document.body.classList.toggle("wga-collapsed", collapsed);
+    var btn = $("#collapseBtn");
+    btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    btn.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  }
+
+  $("#collapseBtn").addEventListener("click", function () {
+    var collapsed = !$("#sidebar").classList.contains("collapsed");
+    applySidebarCollapsed(collapsed);
+    localStorage.setItem(LS_COLLAPSED, collapsed ? "1" : "");
+  });
+
+  /* ------------------------------------------------------------------------
+     6. Header: site selector, search, notifications, user menu
+      ------------------------------------------------------------------------ */
+  var openDropdowns = [];
+
+  function closeAllDropdowns() {
+    openDropdowns.forEach(function (pair) { closeDropdown(pair.trigger, pair.panel); });
+  }
+
+  function closeDropdown(trigger, panel) {
+    panel.classList.remove("open");
+    if (trigger && trigger.getAttribute) trigger.setAttribute("aria-expanded", "false");
+    openDropdowns = openDropdowns.filter(function (p) { return p.panel !== panel; });
+  }
+
+  function bindDropdown(trigger, panel) {
+    trigger.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (panel.contains(e.target)) return;
+      var isOpen = panel.classList.contains("open");
+      closeAllDropdowns();
+      if (!isOpen) {
+        panel.classList.add("open");
+        trigger.setAttribute("aria-expanded", "true");
+        openDropdowns.push({ trigger: trigger, panel: panel });
+      }
+    });
+    trigger.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger.click(); }
+    });
+  }
+
+  var siteSelectorBtn = $("#siteSelector");
+  var siteMenu = $("#siteMenu");
+  bindDropdown(siteSelectorBtn, siteMenu);
+
+  $("#connectSiteBtn").addEventListener("click", function () {
+    closeAllDropdowns();
+    openModal("connectModal");
+  });
+
+  $("#removeSiteBtn").addEventListener("click", function () {
+    closeAllDropdowns();
+    confirmDialog({
+      title: "Remove website?",
+      text: "This will disconnect " + appState.website + " and clear its dashboard data from this demo build.",
+      okLabel: "Remove Website",
+      danger: true,
+      onConfirm: disconnectWebsite
+    });
+  });
+
+  var notifBtn = $("#notifBtn");
+  var notifDropdown = $("#notifDropdown");
+  bindDropdown(notifBtn, notifDropdown);
+
+  function renderNotifications() {
+    var list = appState.notifications;
+    var unread = list.length - appState.notifRead.length;
+    $("#notifDot").hidden = unread === 0;
+    notifBtn.setAttribute("aria-label", "Notifications" + (unread ? ", " + unread + " unread" : ""));
+    $("#notifEmpty").hidden = list.length > 0;
+    $("#notifList").innerHTML = list.map(function (n, idx) {
+      var read = appState.notifRead.indexOf(idx) !== -1;
+      var color = n.type === "critical" ? "var(--red)" : "var(--green)";
+      return '<li class="notif-item' + (read ? " read" : "") + '" data-notif="' + idx + '" role="button" tabindex="0">' +
+        '<span class="notif-item-icon" style="background:' + color + '"></span>' +
+        "<div><p class=\"notif-item-title\">" + esc(n.title) + "</p><p class=\"notif-item-time\">" + esc(n.time) + "</p></div>" +
+        "</li>";
+    }).join("");
+  }
+
+  $("#notifList").addEventListener("click", function (e) {
+    var item = e.target.closest("[data-notif]");
+    if (item) markNotifRead(parseInt(item.getAttribute("data-notif"), 10));
+  });
+  $("#notifList").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      var item = e.target.closest("[data-notif]");
+      if (item) { e.preventDefault(); markNotifRead(parseInt(item.getAttribute("data-notif"), 10)); }
+    }
+  });
+
+  function markNotifRead(idx) {
+    var read = appState.notifRead;
+    for (var i = 0; i < read.length; i++) {
+      if (read[i] === idx) { renderNotifications(); return; }
+    }
+    read.push(idx);
+    renderNotifications();
+  }
+
+  $("#notifReadAll").addEventListener("click", function () {
+    appState.notifRead = appState.notifications.map(function (_, i) { return i; });
+    renderNotifications();
+    toast("All notifications marked as read", "success");
+  });
+
+  $("#notifClear").addEventListener("click", function () {
+    appState.notifications = [];
+    appState.notifRead = [];
+    renderNotifications();
+    toast("Notifications cleared", "info");
+  });
+
+  var userMenuBtn = $("#userMenuBtn");
+  var userMenu = $("#userMenu");
+  bindDropdown(userMenuBtn, userMenu);
+
+  $("#userLogoutBtn").addEventListener("click", function () {
+    closeAllDropdowns();
+    confirmDialog({
+      title: "Log out?",
+      text: "You'll return to the WebGrowth AI landing page (demo session).",
+      okLabel: "Log Out",
+      danger: true,
+      onConfirm: function () {
+        toast("Logged out (demo)", "info");
+        setTimeout(function () { window.location.href = "../index.html"; }, 700);
+      }
+    });
   });
 
   $("#logoutBtn").addEventListener("click", function (e) {
     e.preventDefault();
-    toast("Logged out (demo)", "info");
-    setTimeout(function () { window.location.href = "../index.html"; }, 700);
+    confirmDialog({
+      title: "Log out?",
+      text: "You'll return to the WebGrowth AI landing page (demo session).",
+      okLabel: "Log Out",
+      danger: true,
+      onConfirm: function () {
+        toast("Logged out (demo)", "info");
+        setTimeout(function () { window.location.href = "../index.html"; }, 700);
+      }
+    });
   });
 
   $("#helpLink").addEventListener("click", function (e) {
@@ -243,62 +569,111 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     toast("Help center coming soon (demo)", "info");
   });
 
-  var notifBtn = $("#notifBtn");
-  var notifDropdown = $("#notifDropdown");
-
-  function renderNotifications() {
-    $("#notifList").innerHTML = D.notifications.map(function (n) {
-      var color = n.type === "critical" ? "var(--red)" : "var(--green)";
-      return '<li class="notif-item">' +
-        '<span class="notif-item-icon" style="background:' + color + '"></span>' +
-        "<div><p class=\"notif-item-title\">" + esc(n.title) + "</p><p class=\"notif-item-time\">" + esc(n.time) + "</p></div>" +
-        "</li>";
-    }).join("");
-  }
-
-  notifBtn.addEventListener("click", function (e) {
-    e.stopPropagation();
-    notifDropdown.classList.toggle("open");
-  });
-
   document.addEventListener("click", function (e) {
-    if (!notifDropdown.contains(e.target) && e.target !== notifBtn) {
-      notifDropdown.classList.remove("open");
-    }
-  });
-
-  $("#siteSelector").addEventListener("click", function () {
-    toast(state.website ? "Website: " + state.website + " — 1 website connected (demo)" : "No website connected yet", "info");
+    openDropdowns.forEach(function (pair) {
+      var t = pair.trigger, p = pair.panel;
+      if (!p.contains(e.target) && t !== e.target && !t.contains(e.target)) closeDropdown(t, p);
+    });
   });
 
   function updateSiteLabels() {
-    $("#siteSelectorName").textContent = state.website || "No website";
-    $("#controlWebsite").textContent = state.website || "—";
-    $("#controlLastScan").textContent = state.lastScan;
+    var site = appState.website || "No website";
+    $("#siteSelectorName").textContent = site;
+    $("#siteMenuDomain").textContent = appState.website || "—";
+    $("#controlWebsite").textContent = appState.website || "—";
+    $("#controlLastScan").textContent = appState.audit ? appState.audit.lastScan : "Never";
+    $("#ctxSite").textContent = appState.website || "—";
+    $("#ctxScore").textContent = appState.audit ? appState.audit.score + "/100" : "—";
+    $("#growthCaption").textContent = "Overall health of " + (appState.website || "your website") + " across all five categories.";
+
+    var dot = $("#siteStatusDot");
+    dot.className = "status-dot state-" + appState.status;
+    if (appState.status === "scanning") dot.classList.add("pulse");
+    else dot.classList.remove("pulse");
   }
 
-  /* ------------------------------------------------------------------------
-     4. Search
-     ------------------------------------------------------------------------ */
+  /* ---------------- Search panel ---------------- */
   var topSearch = $("#topSearch");
+  var searchPanel = $("#searchPanel");
 
-  function handleSearch() {
-    state.filters.search = topSearch.value.trim().toLowerCase();
+  function searchResults(query) {
+    var q = query.trim().toLowerCase();
+    if (!q) return { issues: [], pages: [] };
+    var issues = appState.issues.filter(function (i) {
+      return i.title.toLowerCase().indexOf(q) !== -1 || i.category.toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 5);
+    var pages = appState.pages.filter(function (p) {
+      return p.path.toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 5);
+    return { issues: issues, pages: pages };
+  }
+
+  function renderSearchPanel() {
+    var res = searchResults(topSearch.value);
+    var parts = [];
+    if (res.issues.length) {
+      parts.push('<p class="search-panel-group">Issues</p>');
+      res.issues.forEach(function (i) {
+        parts.push('<a class="search-panel-item" href="#/issue/' + i.id + '"><span class="search-panel-label">' + esc(i.title) + '</span><span class="search-panel-meta ' + (SEV[i.severity] ? "sev-" + i.severity : "") + '">' + (SEV[i.severity] ? SEV[i.severity].label : "") + "</span></a>");
+      });
+    }
+    if (res.pages.length) {
+      parts.push('<p class="search-panel-group">Pages</p>');
+      res.pages.forEach(function (p) {
+        parts.push('<a class="search-panel-item" href="#/page/' + encodeURIComponent(p.path) + '"><span class="search-panel-label mono">' + esc(p.path) + '</span><span class="search-panel-meta">' + (p.status === 404 ? '404' : 'OK') + "</span></a>");
+      });
+    }
+    if (!parts.length) {
+      parts.push('<p class="search-panel-empty">No matching issues or pages.</p>');
+    }
+    parts.push('<p class="search-panel-foot"><kbd>↵</kbd> Open first result <span>·</span> <kbd>Esc</kbd> Close</p>');
+    searchPanel.innerHTML = parts.join("");
+  }
+
+  function openSearchPanel() {
+    renderSearchPanel();
+    searchPanel.hidden = false;
+    topSearch.setAttribute("aria-expanded", "true");
+  }
+
+  function closeSearchPanel() {
+    searchPanel.hidden = true;
+    topSearch.setAttribute("aria-expanded", "false");
+  }
+
+  topSearch.addEventListener("focus", openSearchPanel);
+  topSearch.addEventListener("click", openSearchPanel);
+  topSearch.addEventListener("input", function () {
+    appState.filters.search = topSearch.value.trim().toLowerCase();
+    openSearchPanel();
     if ($("#view-issues").classList.contains("active")) renderIssues();
     else if ($("#view-pages").classList.contains("active")) renderPages();
-  }
-
-  topSearch.addEventListener("input", handleSearch);
+  });
   topSearch.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && !$("#view-issues").classList.contains("active") && !$("#view-pages").classList.contains("active")) {
-      location.hash = "#/issues";
-      handleSearch();
+    if (e.key === "Enter") {
+      var res = searchResults(topSearch.value);
+      var first = res.issues[0] || res.pages[0];
+      if (first) {
+        if (first.path !== undefined) location.hash = "#/page/" + encodeURIComponent(first.path);
+        else location.hash = "#/issue/" + first.id;
+        closeSearchPanel();
+        topSearch.blur();
+      } else if (!$("#view-issues").classList.contains("active")) {
+        location.hash = "#/issues";
+        closeSearchPanel();
+      }
+    } else if (e.key === "Escape") {
+      closeSearchPanel();
     }
   });
 
+  document.addEventListener("click", function (e) {
+    if (!searchPanel.contains(e.target) && !topSearch.contains(e.target)) closeSearchPanel();
+  });
+
   /* ------------------------------------------------------------------------
-     5. Empty state + scan simulation
-     ------------------------------------------------------------------------ */
+     7. Scan manager
+      ------------------------------------------------------------------------ */
   var scanOverlay = $("#scanOverlay");
   var scanStepsEl = $("#scanSteps");
   var scanProgressFill = $("#scanProgressFill");
@@ -306,9 +681,19 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   var scanTitle = $("#scanTitle");
   var scanning = false;
 
-  function startScan(callback) {
+  function setScanButtons(scanningState) {
+    var btns = $$("[data-scan-btn]");
+    btns.forEach(function (b) {
+      b.disabled = scanningState;
+      b.classList.toggle("is-scanning", !!scanningState);
+    });
+  }
+
+  function startScan() {
     if (scanning) return;
     scanning = true;
+    appState.scanning = true;
+    setWebsiteState("scanning");
 
     scanTitle.textContent = "Website Audit In Progress";
     scanStepsEl.innerHTML = D.scanSteps.map(function (s) {
@@ -317,16 +702,53 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     scanProgressFill.style.width = "0%";
     scanProgressLabel.textContent = "0%";
     scanOverlay.classList.add("open");
+    scanOverlay.setAttribute("aria-hidden", "false");
     document.body.classList.add("no-scroll");
 
     var scanBtn = $("#scanBtn");
-    var exportBtn = $("#exportBtn");
-    if (scanBtn) { scanBtn.disabled = true; scanBtn.classList.add("is-scanning"); }
-    if (exportBtn) exportBtn.disabled = true;
+    if (scanBtn) {
+      scanBtn.disabled = true;
+      scanBtn.classList.add("is-scanning");
+      scanBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>Scanning Website...';
+    }
 
     var len = D.scanSteps.length;
-    var stepMs = reduceMotion ? 120 : 850;
+    var stepMs = reduceMotion ? 120 : 700;
     var i = 0;
+    var finished = false;
+
+    function restoreScanBtn() {
+      if (scanBtn) {
+        scanBtn.disabled = false;
+        scanBtn.classList.remove("is-scanning");
+        scanBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>Scan Website';
+      }
+    }
+
+    function finish(success) {
+      if (finished) return;
+      finished = true;
+      scanning = false;
+      appState.scanning = false;
+      scanOverlay.classList.remove("open");
+      scanOverlay.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("no-scroll");
+      restoreScanBtn();
+      setScanButtons(false);
+
+      if (success) {
+        API.getAudit().then(function (audit) {
+          setWebsiteState("completed", appState.website, audit);
+          addActivity("Audit completed", "Just now", "ok");
+          toast("Audit completed — your website has been scored", "success");
+          renderCurrentView();
+        });
+      } else {
+        setWebsiteState("failed");
+        toast("Audit failed — please check the website address", "error");
+        renderCurrentView();
+      }
+    }
 
     function paint() {
       var stepEls = scanStepsEl.children;
@@ -337,69 +759,94 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       var pct = Math.round((i / len) * 100);
       scanProgressFill.style.width = pct + "%";
       scanProgressLabel.textContent = pct + "%";
-      if (scanBtn) scanBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>Scanning Website... ' + pct + "%";
+      if (scanBtn && scanBtn.disabled) {
+        scanBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>Scanning Website... ' + pct + "%";
+      }
     }
 
     function tick() {
       paint();
-      if (i >= len) setTimeout(finish, 350);
-      else { i += 1; setTimeout(tick, stepMs); }
-    }
-
-    function finish() {
-      scanOverlay.classList.remove("open");
-      document.body.classList.remove("no-scroll");
-      scanning = false;
-      if (scanBtn) {
-        scanBtn.disabled = false;
-        scanBtn.classList.remove("is-scanning");
-        scanBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>Scan Website';
+      if (i >= len) {
+        API.runAudit(appState.website).then(function () { finish(true); }).catch(function () { finish(false); });
+      } else {
+        i += 1;
+        setTimeout(tick, stepMs);
       }
-      if (exportBtn) exportBtn.disabled = false;
-      state.lastScan = "Just now";
-      updateSiteLabels();
-      toast("Audit completed — your website has been scored", "success");
-      if (callback) callback();
     }
 
     tick();
   }
 
-  // Empty state flow
-  var emptyForm = $("#emptyForm");
-  var emptyUrl = $("#emptyUrl");
+  function renderCurrentView() {
+    var parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    var view = parts[0] || "dashboard";
+    if (appState.status === "none") { route(); return; }
+    switch (view) {
+      case "issues": renderIssues(); break;
+      case "issue": renderIssueDetail(parseInt(parts[1], 10)); break;
+      case "pages": renderPages(); break;
+      case "page": try { renderPageDetail(decodeURIComponent(parts[1])); } catch (e) { route(); } break;
+      case "advisor": renderAdvisor(); break;
+      case "growth-plan": renderGrowthPlan(); break;
+      case "reports": renderReports(); break;
+      case "settings": renderSettings(); break;
+      default: renderDashboard();
+    }
+    updateSiteLabels();
+  }
 
-  emptyForm.addEventListener("submit", function (e) {
+  $("#emptyForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    var value = emptyUrl.value.trim();
+    var value = $("#emptyUrl").value.trim();
     if (!/^https?:\/\//.test(value)) {
-      emptyUrl.classList.add("error");
-      emptyUrl.focus();
+      $("#emptyUrl").classList.add("error");
+      $("#emptyUrl").focus();
       return;
     }
-    emptyUrl.classList.remove("error");
-    state.website = deriveDomain(value);
-    localStorage.setItem(LS_WEBSITE, state.website);
-    startScan(function () { route(); });
+    $("#emptyUrl").classList.remove("error");
+    connectAndScan(value);
   });
 
-  emptyUrl.addEventListener("input", function () { emptyUrl.classList.remove("error"); });
+  $("#emptyUrl").addEventListener("input", function () { this.classList.remove("error"); });
 
-  $("#scanBtn").addEventListener("click", function () {
-    startScan(function () { route(); });
+  $("#connectForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var value = $("#connectUrl").value.trim();
+    if (!/^https?:\/\//.test(value)) {
+      $("#connectUrl").classList.add("error");
+      $("#connectUrl").focus();
+      return;
+    }
+    $("#connectUrl").classList.remove("error");
+    closeModal($("#connectModal"));
+    connectAndScan(value);
   });
+
+  $("#connectUrl").addEventListener("input", function () { this.classList.remove("error"); });
+
+  $("#connectModalClose").addEventListener("click", function () { closeModal($("#connectModal")); });
+  $("#confirmModalClose").addEventListener("click", function () { closeModal($("#confirmModal")); });
+  $("#confirmCancel").addEventListener("click", function () { closeModal($("#confirmModal")); });
+
+  $("#scanBtn").addEventListener("click", startScan);
+  $("#dashAnalyzeBtn").addEventListener("click", startScan);
+  $("#dashRetryBtn").addEventListener("click", startScan);
+  $("#planRescanBtn").addEventListener("click", startScan);
 
   $("#exportBtn").addEventListener("click", function () {
-    toast("Report exported as PDF (demo)", "success");
-  });
-
-  $("#planRescanBtn").addEventListener("click", function () {
-    startScan(function () { route(); });
+    API.getLatestReport().then(function (report) {
+      if (report) {
+        openReport(report.id);
+        toast("Report opened — ready to export", "success");
+      } else {
+        toast("No reports yet — run an audit first", "info");
+      }
+    });
   });
 
   /* ------------------------------------------------------------------------
-     6. Dashboard renderers
-     ------------------------------------------------------------------------ */
+     8. Dashboard renderers
+      ------------------------------------------------------------------------ */
   function animateScore(el, target, duration, suffix) {
     suffix = suffix || "";
     var start = null;
@@ -429,7 +876,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   }
 
   function renderCategories() {
-    $("#categoryCards").innerHTML = D.categories.map(function (c) {
+    $("#categoryCards").innerHTML = appState.scores.map(function (c) {
       var st = statusOf(c.score);
       return '<div class="cat-card">' +
         '<div class="cat-card-head"><span class="cat-icon">' + ICONS[c.key] + '</span><span class="cat-score">' + c.score + '<small>/100</small></span></div>' +
@@ -439,6 +886,9 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         '<a class="cat-detail" href="#/issues/' + esc(c.key) + '">View Details</a>' +
         "</div>";
     }).join("");
+    $$("#categoryCards .cat-bar span").forEach(function (bar) {
+      setTimeout(function () { bar.style.width = bar.getAttribute("data-w") + "%"; }, 120);
+    });
   }
 
   function renderAiSummary() {
@@ -492,6 +942,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   function renderPriorities() {
     $("#priorityList").innerHTML = D.priorities.map(function (id, idx) {
       var iss = issueById(id);
+      if (!iss) return "";
       var sev = SEV[iss.severity];
       return '<article class="priority-card ai-prio-card">' +
         '<div class="ai-prio-rank">' +
@@ -518,16 +969,11 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
           '<div class="ai-actions">' +
             '<a class="btn btn-primary btn-sm" href="#/issue/' + iss.id + '">View Issue</a>' +
             '<button class="btn btn-ghost btn-sm" data-ask-issue="' + iss.id + '">Ask AI</button>' +
-            '<button class="btn btn-ghost btn-sm" data-plan-issue="' + iss.id + '">Add to Growth Plan</button>' +
           "</div>" +
         "</div>" +
       "</article>";
     }).join("");
-    animatePrioRings();
-  }
-
-  function animatePrioRings() {
-    document.querySelectorAll("#priorityList .prio-ring").forEach(function (ring) {
+    $$("#priorityList .prio-ring").forEach(function (ring) {
       var score = parseInt(ring.getAttribute("data-score"), 10);
       var circ = 2 * Math.PI * 20;
       ring.style.strokeDasharray = circ;
@@ -546,21 +992,16 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     }
     var askBtn = e.target.closest("[data-ask-issue]");
     if (askBtn) {
-      state.pendingAsk = "Tell me more about: " + issueById(parseInt(askBtn.getAttribute("data-ask-issue"), 10)).title;
+      var iss = issueById(parseInt(askBtn.getAttribute("data-ask-issue"), 10));
+      appState.pendingAsk = "Tell me more about: " + iss.title;
       location.hash = "#/advisor";
-      return;
-    }
-    var planBtn = e.target.closest("[data-plan-issue]");
-    if (planBtn) {
-      var iss = issueById(parseInt(planBtn.getAttribute("data-plan-issue"), 10));
-      toast("Added to growth plan: " + iss.title + " (demo)", "success");
     }
   });
 
   function renderIssueCounts() {
     var bySev = { critical: 0, high: 0, medium: 0, low: 0 };
     var byCat = {};
-    D.issues.forEach(function (i) {
+    appState.issues.forEach(function (i) {
       bySev[i.severity] += 1;
       byCat[i.category] = (byCat[i.category] || 0) + 1;
     });
@@ -575,9 +1016,9 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   }
 
   function renderTopPages() {
-    var rows = D.pages.filter(function (p) { return p.priority !== "low"; });
+    var rows = appState.pages.filter(function (p) { return p.priority !== "low"; });
     $("#topPages").innerHTML = rows.map(function (p) {
-      var sev = SEV[p.priority];
+      var sev = SEV[p.priority] || SEV.medium;
       return '<tr class="clickable" data-page="' + esc(p.path) + '">' +
         '<td data-label="Page"><span class="mono-link">' + esc(p.path) + "</span></td>" +
         '<td data-label="Status"><span class="status-code status-' + p.status + '">' + p.status + "</span></td>" +
@@ -597,21 +1038,37 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     $("#aiVisOpps").innerHTML = D.aiVisibility.opps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
   }
 
+  function planProgress() {
+    var done = appState.plan.filter(function (t) { return t.status === "done"; }).length;
+    var pct = appState.plan.length ? Math.round((done / appState.plan.length) * 100) : 0;
+    return { done: done, total: appState.plan.length, pct: pct };
+  }
+
   function renderPlanOverview() {
-    var done = D.plan.filter(function (t) { return t.status === "done"; }).length;
-    var pct = Math.round((done / D.plan.length) * 100);
-    $("#planMeta").textContent = done + " / " + D.plan.length + " actions completed";
-    $("#planProgressLabel").textContent = pct + "% Complete";
-    $("#planPct").textContent = pct + "%";
-    $("#planProgressFill").style.width = pct + "%";
+    var p = planProgress();
+    $("#planMeta").textContent = p.done + " / " + p.total + " actions completed";
+    $("#planProgressLabel").textContent = p.pct + "% Complete";
+    $("#planPct").textContent = p.pct + "%";
+    $("#planProgressFill").style.width = p.pct + "%";
     $("#planRescanNote").textContent = D.ai.growthPlan.measureHint;
-    $("#planTasks").innerHTML = D.plan.map(function (t) {
+    $("#planTasks").innerHTML = appState.plan.map(function (t) {
       var cls = t.status === "done" ? "done" : "pending";
-      return '<li class="plan-task-item ' + cls + '">' +
+      return '<li class="plan-task-item ' + cls + '" data-day="' + t.day + '" title="' + (t.status === "done" ? "Mark as not started" : "Mark as completed") + '">' +
         '<span class="plan-task-check ' + cls + '">' + (t.status === "done" ? "✓" : "") + "</span>" +
         '<span class="plan-task-name">' + esc(t.title) + "</span></li>";
     }).join("");
   }
+
+  $("#planTasks").addEventListener("click", function (e) {
+    var item = e.target.closest(".plan-task-item");
+    if (!item) return;
+    var day = parseInt(item.getAttribute("data-day"), 10);
+    API.togglePlanTask(day).then(function () {
+      renderPlanOverview();
+      if ($("#view-growth-plan").classList.contains("active")) renderGrowthPlan();
+      toast("Growth plan updated", "success");
+    });
+  });
 
   function renderActivity() {
     $("#activityTimeline").innerHTML = D.activity.map(function (a) {
@@ -656,7 +1113,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   }
 
   function renderTrend() {
-    var data = D.trend[state.range];
+    var data = D.trend[appState.range];
     if (!data) return;
     $("#trendChart").innerHTML = buildTrendSVG(data);
     var first = data.points[0], last = data.points[data.points.length - 1];
@@ -668,6 +1125,10 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
   function renderDashboard() {
     updateSiteLabels();
+    updateDashboardStates();
+    if (appState.status !== "completed") return;
+
+    var audit = appState.audit || D.audit;
     renderCategories();
     renderAiSummary();
     renderAiInsights();
@@ -679,55 +1140,106 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     renderActivity();
     renderTrend();
 
-    animateRing($("#mainRing"), 82, 1400);
-    animateScore($("#mainScore"), 82, 1400);
-    $("#mainScoreStatus").textContent = statusOf(82).text;
-    $("#mainScoreChange").textContent = "↑ +6 since previous audit";
-
-    document.querySelectorAll("#categoryCards .cat-bar span").forEach(function (bar) {
-      setTimeout(function () { bar.style.width = bar.getAttribute("data-w") + "%"; }, 120);
-    });
+    animateRing($("#mainRing"), audit.score, 1400);
+    animateScore($("#mainScore"), audit.score, 1400);
+    $("#mainScoreStatus").textContent = statusOf(audit.score).text;
+    $("#mainScoreStatus").className = "badge " + (audit.score >= 90 ? "badge-good" : audit.score >= 80 ? "badge-good" : audit.score >= 70 ? "badge-warn" : "badge-bad");
+    var diff = audit.score - audit.previous;
+    $("#mainScoreChange").textContent = (diff >= 0 ? "↑ +" : "↓ ") + Math.abs(diff) + " since previous audit";
+    $("#mainScoreChange").classList.toggle("up", diff >= 0);
   }
 
-  // Trend tabs
-  document.querySelectorAll("#trendTabs .seg-btn").forEach(function (btn) {
+  $$("#trendTabs .seg-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      document.querySelectorAll("#trendTabs .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+      $$("#trendTabs .seg-btn").forEach(function (b) { b.classList.remove("active"); });
       btn.classList.add("active");
-      state.range = btn.getAttribute("data-range");
+      appState.range = btn.getAttribute("data-range");
       renderTrend();
     });
   });
 
-  // Quick actions
-  document.querySelectorAll(".quick-actions .btn").forEach(function (btn) {
+  $$(".quick-actions .btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var action = btn.getAttribute("data-action");
       var goto = btn.getAttribute("data-goto");
-      if (action === "scan") startScan(function () { route(); });
-      else if (action === "report") toast("Report generated (demo)", "success");
+      if (action === "scan") startScan();
+      else if (action === "report") {
+        API.addReport().then(function () {
+          toast("Report generated (demo)", "success");
+        });
+      }
       else if (goto) location.hash = goto;
     });
   });
 
   /* ------------------------------------------------------------------------
-     7. Issues + filters + issue detail
-     ------------------------------------------------------------------------ */
+     9. Issues (filters, sort, pagination) + detail
+      ------------------------------------------------------------------------ */
   function filteredIssues() {
-    var f = state.filters;
-    return D.issues.filter(function (i) {
+    var f = appState.filters;
+    return appState.issues.filter(function (i) {
       var okSev = f.severity === "all" || i.severity === f.severity;
       var okCat = f.category === "all" || i.category === f.category;
+      var okStatus = f.status === "all" || i.status === f.status;
       var okSearch = !f.search || i.title.toLowerCase().indexOf(f.search) !== -1 || i.category.toLowerCase().indexOf(f.search) !== -1;
-      return okSev && okCat && okSearch;
+      return okSev && okCat && okStatus && okSearch;
     });
   }
 
+  var ISS_SORTERS = {
+    title: function (a, b) { return a.title.localeCompare(b.title); },
+    category: function (a, b) { return a.category.localeCompare(b.category); },
+    severity: function (a, b) { return SEV_ORDER[a.severity] - SEV_ORDER[b.severity]; },
+    affectedPages: function (a, b) { return a.affectedPages - b.affectedPages; },
+    priorityScore: function (a, b) { return a.priorityScore - b.priorityScore; },
+    status: function (a, b) { return a.status.localeCompare(b.status); }
+  };
+  var SEV_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
+
+  function renderSortIndicators(table, sort) {
+    $$("th[data-sort]", table).forEach(function (th) {
+      th.classList.remove("sort-asc", "sort-desc");
+      th.setAttribute("aria-sort", "none");
+      if (th.getAttribute("data-sort") === sort.key) {
+        th.classList.add(sort.dir === "asc" ? "sort-asc" : "sort-desc");
+        th.setAttribute("aria-sort", sort.dir === "asc" ? "ascending" : "descending");
+      }
+    });
+  }
+
+  function bindSortableTable(tableEl, sortKey) {
+    $$("th[data-sort]", tableEl).forEach(function (th) {
+      th.addEventListener("click", function () {
+        var key = th.getAttribute("data-sort");
+        var sort = appState.sort[sortKey];
+        if (sort.key === key) sort.dir = sort.dir === "asc" ? "desc" : "asc";
+        else { sort.key = key; sort.dir = (key === "title" || key === "path" || key === "category" || key === "status" || key === "indexable") ? "asc" : "desc"; }
+        appState.page[sortKey === "issues" ? "issues" : "pages"] = 1;
+        if (sortKey === "issues") renderIssues(); else renderPages();
+      });
+    });
+  }
+
+  bindSortableTable($("#view-issues"), "issues");
+  bindSortableTable($("#view-pages"), "pages");
+
   function renderIssues() {
     var list = filteredIssues();
-    $("#issuesCountLabel").textContent = D.issues.length + " issues · " + list.length + " shown";
-    $("#issuesEmpty").hidden = list.length > 0;
-    $("#issuesList").innerHTML = list.map(function (i) {
+    var sort = appState.sort.issues;
+    var sorted = list.slice().sort(function (a, b) {
+      var r = ISS_SORTERS[sort.key](a, b);
+      return sort.dir === "asc" ? r : -r;
+    });
+
+    var total = sorted.length;
+    var pages = Math.max(1, Math.ceil(total / ISSUES_PER_PAGE));
+    if (appState.page.issues > pages) appState.page.issues = pages;
+    var start = (appState.page.issues - 1) * ISSUES_PER_PAGE;
+    var pageItems = sorted.slice(start, start + ISSUES_PER_PAGE);
+
+    $("#issuesCountLabel").textContent = appState.issues.length + " issues · " + list.length + " shown";
+    $("#issuesEmpty").hidden = total > 0;
+    $("#issuesList").innerHTML = pageItems.map(function (i) {
       var sev = SEV[i.severity];
       var st = STATUS[i.status];
       return '<tr class="clickable" data-issue="' + i.id + '">' +
@@ -740,22 +1252,65 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         '<td data-label="Action"><a class="text-link" href="#/issue/' + i.id + '">View →</a></td>' +
         "</tr>";
     }).join("");
+
+    renderSortIndicators($("#view-issues"), sort);
+    renderPagination("issues", total, pages);
   }
 
-  document.querySelectorAll("#severityFilter .seg-btn").forEach(function (btn) {
+  function renderPagination(kind, total, pages) {
+    var wrap = $("#" + kind + "Pagination");
+    var prev = $("#" + kind + "Prev");
+    var next = $("#" + kind + "Next");
+    var info = $("#" + kind + "PageInfo");
+    wrap.hidden = pages <= 1;
+    if (pages <= 1) return;
+    var cur = appState.page[kind];
+    prev.disabled = cur <= 1;
+    next.disabled = cur >= pages;
+    info.textContent = "Page " + cur + " of " + pages + " · " + total + " results";
+  }
+
+  $("#issuesPrev").addEventListener("click", function () {
+    if (appState.page.issues > 1) { appState.page.issues -= 1; renderIssues(); }
+  });
+  $("#issuesNext").addEventListener("click", function () {
+    var pages = Math.max(1, Math.ceil(filteredIssues().length / ISSUES_PER_PAGE));
+    if (appState.page.issues < pages) { appState.page.issues += 1; renderIssues(); }
+  });
+  $("#pagesPrev").addEventListener("click", function () {
+    if (appState.page.pages > 1) { appState.page.pages -= 1; renderPages(); }
+  });
+  $("#pagesNext").addEventListener("click", function () {
+    var pages = Math.max(1, Math.ceil(currentPages().length / PAGES_PER_PAGE));
+    if (appState.page.pages < pages) { appState.page.pages += 1; renderPages(); }
+  });
+
+  $$("#severityFilter .seg-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      document.querySelectorAll("#severityFilter .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+      $$("#severityFilter .seg-btn").forEach(function (b) { b.classList.remove("active"); });
       btn.classList.add("active");
-      state.filters.severity = btn.getAttribute("data-sev");
+      appState.filters.severity = btn.getAttribute("data-sev");
+      appState.page.issues = 1;
       renderIssues();
     });
   });
 
-  document.querySelectorAll("#categoryFilter .chip").forEach(function (btn) {
+  $$("#categoryFilter .chip").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      document.querySelectorAll("#categoryFilter .chip").forEach(function (b) { b.classList.remove("active"); });
+      $$("#categoryFilter .chip").forEach(function (b) { b.classList.remove("active"); });
       btn.classList.add("active");
-      state.filters.category = btn.getAttribute("data-cat");
+      appState.filters.category = btn.getAttribute("data-cat");
+      appState.page.issues = 1;
+      renderIssues();
+    });
+  });
+
+  $$("#statusFilter .chip").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      $$("#statusFilter .chip").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      appState.filters.status = btn.getAttribute("data-status");
+      appState.page.issues = 1;
       renderIssues();
     });
   });
@@ -772,6 +1327,20 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     var st = STATUS[iss.status];
     showView("view-issue-detail");
     $("#pageTitle").textContent = "Issue Detail";
+
+    var statusBtns =
+      '<div class="issue-detail-actions">' +
+        (iss.status === "Resolved"
+          ? '<button class="btn btn-primary" data-set-status="Open">Reopen Issue</button>'
+          : '<button class="btn btn-primary" data-set-status="Resolved">Mark Resolved</button>') +
+        (iss.status === "In Progress"
+          ? '<button class="btn btn-ghost" data-set-status="Open">Undo Progress</button>'
+          : '<button class="btn btn-ghost" data-set-status="In Progress">Start Progress</button>') +
+        (iss.status === "Ignored"
+          ? '<button class="btn btn-ghost" data-set-status="Open">Un-ignore</button>'
+          : '<button class="btn btn-ghost" data-set-status="Ignored">Ignore</button>') +
+        '<button class="btn btn-ghost" data-set-status="ask">Ask AI About This Issue</button>' +
+      "</div>";
 
     $("#issueDetailRoot").innerHTML =
       '<a class="back-link" href="#/issues">← Back to Issues</a>' +
@@ -809,41 +1378,69 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
             '<span class="ai-explain-label">Recommended Action</span>' +
             "<p>" + esc(iss.action) + "</p>" +
           "</div>" +
-          '<div class="issue-detail-actions">' +
-            '<button class="btn btn-primary" id="resolveIssueBtn">' + (iss.status === "Resolved" ? "Reopen Issue" : "Mark Resolved") + "</button>" +
-            '<button class="btn btn-ghost" id="askIssueBtn">Ask AI About This Issue</button>' +
-          "</div>" +
+          (iss.urls && iss.urls.length
+            ? '<div class="ai-explain-block"><span class="ai-explain-label">Affected URLs</span><ul class="ai-rec-list">' +
+              iss.urls.map(function (u) { return "<li class='mono'>" + esc(u) + "</li>"; }).join("") + "</ul></div>"
+            : "") +
+          statusBtns +
         "</div>" +
       "</div>";
 
-    $("#resolveIssueBtn").addEventListener("click", function () {
-      if (iss.status === "Resolved") {
-        iss.status = "Open";
-        toast("Issue reopened", "info");
-      } else {
-        iss.status = "Resolved";
-        toast("Issue marked as resolved", "success");
-      }
-      renderIssueDetail(id);
-    });
-
-    $("#askIssueBtn").addEventListener("click", function () {
-      state.pendingAsk = "Tell me more about: " + iss.title;
-      location.hash = "#/advisor";
+    var root = $("#issueDetailRoot");
+    root.querySelectorAll("[data-set-status]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var target = btn.getAttribute("data-set-status");
+        if (target === "ask") {
+          appState.pendingAsk = "Tell me more about: " + iss.title;
+          location.hash = "#/advisor";
+          return;
+        }
+        API.updateIssueStatus(iss.id, target).then(function () {
+          toast("Issue marked as " + target.toLowerCase(), target === "Resolved" ? "success" : "info");
+          renderIssueDetail(iss.id);
+          addActivity("Issue " + target.toLowerCase() + ": " + iss.title, "Just now", target === "Resolved" ? "ok" : "warn");
+        });
+      });
     });
   }
 
   /* ------------------------------------------------------------------------
-     8. Pages + page detail
-     ------------------------------------------------------------------------ */
-  function renderPages() {
-    var list = D.pages;
-    if (state.filters.search) {
-      list = D.pages.filter(function (p) { return p.path.toLowerCase().indexOf(state.filters.search) !== -1; });
+     10. Pages + detail
+      ------------------------------------------------------------------------ */
+  function currentPages() {
+    var list = appState.pages;
+    if (appState.filters.search) {
+      list = list.filter(function (p) { return p.path.toLowerCase().indexOf(appState.filters.search) !== -1; });
     }
-    $("#pagesCountLabel").textContent = D.pages.length + " pages crawled";
-    $("#pagesEmpty").hidden = list.length > 0;
-    $("#pagesList").innerHTML = list.map(function (p) {
+    return list;
+  }
+
+  var PAGE_SORTERS = {
+    path: function (a, b) { return a.path.localeCompare(b.path); },
+    status: function (a, b) { return a.status - b.status; },
+    seo: function (a, b) { return (a.seo === null ? -1 : a.seo) - (b.seo === null ? -1 : b.seo); },
+    perf: function (a, b) { return (a.perf === null ? -1 : a.perf) - (b.perf === null ? -1 : b.perf); },
+    issuesCount: function (a, b) { return (D.pageIssues[a.path] || []).length - (D.pageIssues[b.path] || []).length; },
+    indexable: function (a, b) { return a.indexable.localeCompare(b.indexable); }
+  };
+
+  function renderPages() {
+    var list = currentPages();
+    var sort = appState.sort.pages;
+    var sorted = list.slice().sort(function (a, b) {
+      var r = PAGE_SORTERS[sort.key](a, b);
+      return sort.dir === "asc" ? r : -r;
+    });
+
+    var total = sorted.length;
+    var pages = Math.max(1, Math.ceil(total / PAGES_PER_PAGE));
+    if (appState.page.pages > pages) appState.page.pages = pages;
+    var start = (appState.page.pages - 1) * PAGES_PER_PAGE;
+    var pageItems = sorted.slice(start, start + PAGES_PER_PAGE);
+
+    $("#pagesCountLabel").textContent = appState.pages.length + " pages crawled";
+    $("#pagesEmpty").hidden = total > 0;
+    $("#pagesList").innerHTML = pageItems.map(function (p) {
       return '<tr class="clickable" data-page="' + esc(p.path) + '">' +
         '<td data-label="URL"><span class="mono-link">' + esc(p.path) + "</span></td>" +
         '<td data-label="HTTP Status"><span class="status-code status-' + p.status + '">' + p.status + "</span></td>" +
@@ -853,6 +1450,9 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         '<td data-label="Indexability">' + esc(p.indexable) + "</td>" +
         "</tr>";
     }).join("");
+
+    renderSortIndicators($("#view-pages"), sort);
+    renderPagination("pages", total, pages);
   }
 
   function pageRowHandler(e) {
@@ -863,7 +1463,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   $("#topPages").addEventListener("click", pageRowHandler);
 
   function renderPageDetail(path) {
-    var page = D.pages.filter(function (p) { return p.path === path; })[0];
+    var page = appState.pages.filter(function (p) { return p.path === path; })[0];
     if (!page) { location.hash = "#/pages"; return; }
     var d = D.pageDetail[path] || {};
     var pageIssues = D.pageIssues[path] || [];
@@ -885,7 +1485,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         '<div class="page-detail-head">' +
           "<div>" +
             '<h2 class="page-url">' + esc(path) + "</h2>" +
-            '<p class="view-sub">' + esc(state.website) + esc(path) + "</p>" +
+            '<p class="view-sub">' + esc(appState.website) + esc(path) + "</p>" +
           "</div>" +
           '<span class="badge ' + (page.status === 404 ? "badge-bad" : "badge-good") + '">' + page.indexable + "</span>" +
         "</div>" +
@@ -941,7 +1541,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
           '<div class="page-issues-list">' +
             pageIssues.map(function (pi) {
               var sev = SEV[pi.severity];
-              var match = D.issues.filter(function (x) { return x.title.toLowerCase() === pi.title.toLowerCase(); })[0];
+              var match = appState.issues.filter(function (x) { return x.title.toLowerCase() === pi.title.toLowerCase(); })[0];
               var link = match ? "#/issue/" + match.id : "#/issues";
               return '<div class="page-issue-item" data-href="' + link + '"><span>' + esc(pi.title) + '</span><span class="badge ' + sev.badge + '">' + sev.label + "</span></div>";
             }).join("") +
@@ -953,40 +1553,29 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         "</div>" +
       "</div>";
 
-    document.querySelectorAll(".page-issue-item").forEach(function (item) {
+    $$(".page-issue-item").forEach(function (item) {
       item.addEventListener("click", function () { location.hash = item.getAttribute("data-href"); });
     });
 
     var askPageBtn = $("#askPageBtn");
     if (askPageBtn) askPageBtn.addEventListener("click", function () {
-      state.pendingAsk = "Tell me about the page: " + path;
+      appState.pendingAsk = "Tell me about the page: " + path;
       location.hash = "#/advisor";
     });
   }
 
   /* ------------------------------------------------------------------------
-     9. AI Advisor (mock AI — data in D.ai.chat, later replaceable by an API)
-     ------------------------------------------------------------------------ */
+     11. AI Advisor
+      ------------------------------------------------------------------------ */
   var chatSeeded = false;
-
-  function resolveAIReply(question) {
-    var rules = D.ai.chat.rules;
-    var q = question.toLowerCase();
-    for (var i = 0; i < rules.length; i++) {
-      var rule = rules[i];
-      for (var k = 0; k < rule.match.length; k++) {
-        if (q.indexOf(rule.match[k]) !== -1) return rule;
-      }
-    }
-    return D.ai.chat.fallback;
-  }
+  var advisorBusy = false;
 
   function renderAdvisor() {
     var emptyEl = $("#advisorEmpty");
     var errorEl = $("#advisorError");
     var liveEl = $("#advisorLive");
 
-    if (!state.website) {
+    if (appState.status === "none") {
       var es = D.ai.emptyState;
       emptyEl.querySelector(".advisor-empty-title").textContent = es.title;
       emptyEl.querySelector(".advisor-empty-text").textContent = es.text;
@@ -1008,23 +1597,19 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       chatSeeded = true;
       var welcome = D.ai.chat.welcome;
       var msg = addChatMessage("ai", "");
-      appendAIReply(msg, { intro: welcome.intro.replace("{site}", state.website), metrics: welcome.metrics, note: welcome.note, actions: welcome.actions }, true);
+      appendAIReply(msg, { intro: welcome.intro.replace("{site}", appState.website), metrics: welcome.metrics, note: welcome.note, actions: welcome.actions }, true);
     }
-    if (state.pendingAsk) {
-      $("#advisorInput").value = state.pendingAsk;
-      state.pendingAsk = "";
+    if (appState.pendingAsk) {
+      $("#advisorInput").value = appState.pendingAsk;
+      appState.pendingAsk = "";
       askAdvisor();
     }
   }
 
   function renderAdvisorContext() {
-    $("#ctxSite").textContent = state.website;
-    $("#ctxScore").textContent = "82/100";
-    var site = $("#advisorContext").querySelector(".advisor-context-site");
-    if (site) {
-      var label = site.querySelector(".advisor-context-label");
-      if (label) label.textContent = D.ai.chat.contextLabel;
-    }
+    var label = $("#advisorContext").querySelector(".advisor-context-label");
+    if (label) label.textContent = D.ai.chat.contextLabel;
+    updateSiteLabels();
   }
 
   function renderSuggestions() {
@@ -1085,11 +1670,12 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   function typeText(el, text, done) {
     if (reduceMotion) { el.textContent = text; if (done) done(); return; }
     var i = 0;
+    var win = $("#advisorMessages");
     (function tick() {
       if (i <= text.length) {
         el.textContent = text.slice(0, i) + (i < text.length ? "▍" : "");
         i += 1;
-        $("#advisorMessages").scrollTop = $("#advisorMessages").scrollHeight;
+        win.scrollTop = win.scrollHeight;
         setTimeout(tick, 14);
       } else if (done) done();
     })();
@@ -1128,8 +1714,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       bubble.innerHTML += replyBlock('<div class="reply-actions">' + actionsHTML(reply.actions) + "</div>", instant ? 0 : 220);
     }
     bubble.innerHTML += '<p class="ai-reply-meta">' + esc(D.ai.chat.metadata) + "</p>";
-    var win = $("#advisorMessages");
-    win.scrollTop = win.scrollHeight;
+    $("#advisorMessages").scrollTop = $("#advisorMessages").scrollHeight;
   }
 
   function showAdvisorError() {
@@ -1149,7 +1734,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     var errorEl = $("#advisorError");
     var liveEl = $("#advisorLive");
     errorEl.hidden = true;
-    if (!state.website) {
+    if (appState.status === "none") {
       $("#advisorEmpty").hidden = false;
       return;
     }
@@ -1157,8 +1742,6 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     toast("AI Advisor reconnected (demo)", "success");
     $("#advisorInput").focus();
   }
-
-  var advisorBusy = false;
 
   function askAdvisor() {
     var input = $("#advisorInput");
@@ -1172,8 +1755,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     input.value = "";
     var thinking = addThinkingIndicator();
 
-    setTimeout(function () {
-      var reply = resolveAIReply(question);
+    API.sendAIMessage(question).then(function (reply) {
       thinking.stop();
       thinking.el.remove();
       if (reply.error) {
@@ -1204,7 +1786,7 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         appendAIReply(bubble, reply, true);
         finish();
       }
-    }, reduceMotion ? 300 : 1300);
+    });
   }
 
   $("#advisorSend").addEventListener("click", askAdvisor);
@@ -1217,21 +1799,24 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   });
   $("#advisorAnalyzeBtn").addEventListener("click", function () {
     location.hash = "#/dashboard";
+    if (appState.status === "none") {
+      $("#emptyUrl").focus();
+    }
   });
   $("#advisorRetryBtn").addEventListener("click", retryAdvisor);
 
   /* ------------------------------------------------------------------------
-     10. Growth plan
-     ------------------------------------------------------------------------ */
+     12. Growth plan
+      ------------------------------------------------------------------------ */
   function renderGrowthPlan() {
-    var done = D.plan.filter(function (t) { return t.status === "done"; }).length;
-    var pct = Math.round((done / D.plan.length) * 100);
-    $("#planTotalBadge").textContent = done + " / " + D.plan.length + " actions completed";
-    $("#planTotalFill").style.width = pct + "%";
+    var p = planProgress();
+    $("#planTotalBadge").textContent = p.done + " / " + p.total + " actions completed";
+    $("#planTotalFill").style.width = p.pct + "%";
     $("#planViewSub").textContent = D.ai.growthPlan.subheading;
-    animateScore($("#planTotalPct"), pct, 900, "% Complete");
+    animateScore($("#planTotalPct"), p.pct, 900, "% Complete");
 
-    $("#planDetailList").innerHTML = D.plan.map(function (t) {
+    $("#planDetailList").innerHTML = appState.plan.map(function (t) {
+      var isDone = t.status === "done";
       return '<article class="plan-day-card ' + t.status + '">' +
         '<div><span class="plan-day-label">Day ' + t.day + "</span></div>" +
         "<div>" +
@@ -1243,53 +1828,60 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
           "</div>" +
           '<p class="plan-day-reason" style="margin-top:8px"><strong>Recommended action:</strong> ' + esc(t.action) + "</p>" +
         "</div>" +
-        '<span class="plan-day-status"><span class="status-badge ' + (t.status === "done" ? "status-resolved" : "status-open") + '">' + (t.status === "done" ? "Completed" : "Pending") + "</span></span>" +
+        '<div class="plan-day-side">' +
+          '<span class="status-badge ' + (isDone ? "status-resolved" : "status-open") + '">' + (isDone ? "Completed" : "Pending") + "</span>" +
+          '<button class="btn btn-ghost btn-sm" data-toggle-plan="' + t.day + '">' + (isDone ? "Undo" : "Mark Complete") + "</button>" +
+        "</div>" +
       "</article>";
     }).join("");
   }
 
-  /* ------------------------------------------------------------------------
-     11. Reports + modal
-     ------------------------------------------------------------------------ */
-  var reportModal = $("#reportModal");
+  $("#planDetailList").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-toggle-plan]");
+    if (!btn) return;
+    var day = parseInt(btn.getAttribute("data-toggle-plan"), 10);
+    API.togglePlanTask(day).then(function () {
+      renderGrowthPlan();
+      addActivity("Growth plan progress updated", "Just now", "ok");
+      toast("Growth plan updated", "success");
+    });
+  });
 
+  /* ------------------------------------------------------------------------
+     13. Reports + modal
+      ------------------------------------------------------------------------ */
   function reportContent(report) {
-    var critical = D.issues.filter(function (i) { return i.severity === "critical"; });
-    var priorities = D.priorities.slice(0, 3).map(issueById);
+    var critical = appState.issues.filter(function (i) { return i.severity === "critical" && i.status !== "Resolved"; });
+    var priorities = D.priorities.slice(0, 3).map(issueById).filter(Boolean);
+    var p = planProgress();
     return '<div class="report-scores">' +
       '<div class="report-score-box"><strong>' + report.score + "</strong><span>Growth Score</span></div>" +
       '<div class="report-score-box"><strong>74</strong><span>Performance</span></div>' +
       '<div class="report-score-box"><strong>86</strong><span>SEO</span></div></div>' +
       '<p class="report-section-title">Critical Issues</p>' +
-      critical.map(function (i) {
+      (critical.length ? critical.map(function (i) {
         return '<div class="report-line"><span>' + esc(i.title) + '</span><span class="sev-critical">' + i.affectedPages + " pages</span></div>";
-      }).join("") +
+      }).join("") : '<div class="report-line"><span>No open critical issues</span><span class="sev-good">All clear</span></div>') +
       '<p class="report-section-title">Priority Actions</p>' +
-      priorities.map(function (i) {
+      (priorities.length ? priorities.map(function (i) {
         return '<div class="report-line"><span>' + esc(i.title) + '</span><span class="sev-high">' + i.priorityScore + "/100</span></div>";
-      }).join("") +
+      }).join("") : '<div class="report-line"><span>No priority actions</span><span>—</span></div>') +
       '<p class="report-section-title">Growth Plan</p>' +
-      '<div class="report-line"><span>Progress</span><span>4 of 7 actions completed (57%)</span></div>' +
-      '<div class="report-line"><span>Next Step</span><span>Improve AI visibility</span></div>' +
+      '<div class="report-line"><span>Progress</span><span>' + p.done + " of " + p.total + " actions completed (" + p.pct + "%)</span></div>" +
+      '<div class="report-line"><span>Next Step</span><span>' + esc(appState.plan[p.done] ? appState.plan[p.done].title : "All steps complete") + "</span></div>" +
       '<div class="report-line"><span>Generated</span><span>' + report.date + "</span></div>";
   }
 
   function openReport(id) {
-    var report = D.reports.filter(function (r) { return r.id === id; })[0];
+    var report = appState.reports.filter(function (r) { return r.id === id; })[0];
     if (!report) return;
     $("#reportModalTitle").textContent = report.title + " — " + report.date;
     $("#reportModalContent").innerHTML = reportContent(report);
-    reportModal.classList.add("open");
-    document.body.classList.add("no-scroll");
-  }
-
-  function closeReport() {
-    reportModal.classList.remove("open");
-    document.body.classList.remove("no-scroll");
+    openModal("reportModal");
   }
 
   function renderReports() {
-    $("#reportsList").innerHTML = D.reports.map(function (r) {
+    $("#reportsList").innerHTML = appState.reports.map(function (r) {
       return '<article class="report-card">' +
         '<div class="report-card-head">' +
           '<span class="report-icon">' + ICONS.report + "</span>" +
@@ -1303,6 +1895,9 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
           '<button class="btn btn-primary btn-sm" data-pdf="' + r.id + '">Generate PDF</button>' +
         "</div></article>";
     }).join("");
+    if (!appState.reports.length) {
+      $("#reportsList").innerHTML = '<p class="list-empty">No reports yet. Run an audit to generate your first report.</p>';
+    }
   }
 
   $("#reportsList").addEventListener("click", function (e) {
@@ -1312,61 +1907,130 @@ var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     if (pdfBtn) toast("PDF report generated (demo)", "success");
   });
 
-  $("#reportModalClose").addEventListener("click", closeReport);
-  $("#reportModal").addEventListener("click", function (e) {
-    if (e.target === reportModal) closeReport();
-  });
+  $("#reportModalClose").addEventListener("click", function () { closeModal($("#reportModal")); });
   $("#reportModalPdf").addEventListener("click", function () {
     toast("PDF downloaded (demo)", "success");
-    closeReport();
+    closeModal($("#reportModal"));
   });
 
   $("#newReportBtn").addEventListener("click", function () {
-    D.reports.unshift({ id: Date.now(), title: "Website Audit Report", date: "Today, " + new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }), score: 82 });
-    renderReports();
-    toast("New report generated", "success");
+    API.addReport().then(function (report) {
+      appState.reports.unshift(report);
+      renderReports();
+      toast("New report generated", "success");
+    });
   });
 
   /* ------------------------------------------------------------------------
-     12. Settings & theme
-     ------------------------------------------------------------------------ */
+     14. Settings & theme
+      ------------------------------------------------------------------------ */
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    state.theme = theme;
-    document.querySelectorAll("[data-theme-btn]").forEach(function (b) {
+    appState.theme = theme;
+    $$("[data-theme-btn]").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-theme-btn") === theme);
     });
   }
 
-  function renderSettings() {
-    applyTheme(state.theme);
-    document.querySelectorAll("[data-theme-btn]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        applyTheme(btn.getAttribute("data-theme-btn"));
-      });
-    });
-    document.querySelectorAll("[data-save]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var group = btn.getAttribute("data-save");
-        if (group === "appearance") {
-          localStorage.setItem(LS_THEME, state.theme);
-          toast("Appearance saved", "success");
-        } else {
-          toast("Settings saved (demo)", "success");
-        }
-      });
+  function loadPrefs() {
+    var prefs = {};
+    try { prefs = JSON.parse(localStorage.getItem(LS_PREFS) || "{}"); } catch (e) { prefs = {}; }
+    return prefs;
+  }
+
+  function setInputsFromPrefs() {
+    var prefs = loadPrefs();
+    $$("[data-pref]").forEach(function (el) {
+      var key = el.getAttribute("data-pref");
+      if (key in prefs) {
+        if (el.type === "checkbox") el.checked = !!prefs[key];
+        else el.value = prefs[key];
+      }
     });
   }
 
+  function savePrefs(group) {
+    var prefs = loadPrefs();
+    $$("[data-pref]").forEach(function (el) {
+      var key = el.getAttribute("data-pref");
+      if (el.type === "checkbox") prefs[key] = el.checked;
+      else prefs[key] = el.value;
+    });
+    localStorage.setItem(LS_PREFS, JSON.stringify(prefs));
+
+    if (group === "website") {
+      var url = $("#setUrl").value.trim();
+      if (/^https?:\/\//i.test(url)) {
+        API.connectWebsite(url).then(function (site) {
+          appState.website = site;
+          updateSiteLabels();
+        });
+      }
+    }
+    toast("Settings saved", "success");
+  }
+
+  function renderSettings() {
+    applyTheme(appState.theme);
+    setInputsFromPrefs();
+  }
+
+  document.addEventListener("click", function (e) {
+    var themeBtn = e.target.closest("[data-theme-btn]");
+    if (themeBtn) {
+      applyTheme(themeBtn.getAttribute("data-theme-btn"));
+      return;
+    }
+    var saveBtn = e.target.closest("[data-save]");
+    if (saveBtn) {
+      var group = saveBtn.getAttribute("data-save");
+      if (group === "appearance") {
+        localStorage.setItem(LS_THEME, appState.theme);
+        toast("Appearance saved", "success");
+      } else {
+        savePrefs(group);
+      }
+    }
+  });
+
   /* ------------------------------------------------------------------------
-     13. Init
-     ------------------------------------------------------------------------ */
+     15. Init
+      ------------------------------------------------------------------------ */
   function init() {
-    applyTheme(state.theme);
-    renderNotifications();
-    updateSiteLabels();
-    if (!location.hash) location.hash = "#/dashboard";
-    route();
+    applyTheme(appState.theme);
+    applySidebarCollapsed(localStorage.getItem(LS_COLLAPSED) === "1");
+
+    API.getWebsite().then(function (site) {
+      if (site) {
+        return API.getAudit().then(function (audit) {
+          appState.website = site;
+          appState.audit = audit;
+          appState.status = audit ? "completed" : "connected";
+          return Promise.all([
+            API.getIssues(),
+            API.getPages(),
+            API.getGrowthPlan(),
+            API.getReports(),
+            API.getNotifications(),
+            API.getScores()
+          ]).then(function (results) {
+            appState.issues = results[0];
+            appState.pages = results[1];
+            appState.plan = results[2];
+            appState.reports = results[3];
+            appState.notifications = results[4];
+            appState.scores = results[5];
+          });
+        });
+      }
+      return null;
+    }).then(function () {
+      renderNotifications();
+      updateSiteLabels();
+      updateDashboardStates();
+      if (!location.hash) location.hash = "#/dashboard";
+      route();
+    });
   }
 
   init();

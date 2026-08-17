@@ -6,6 +6,18 @@
   "use strict";
 
   global.WGA_DATA = {
+    /* Latest audit summary. score/previous/status feed the overview and score
+       components — the scan simulation updates these on completion. */
+    audit: {
+      site: "mybusiness.com",
+      score: 82,
+      previous: 76,
+      status: "completed",
+      lastScan: "Today, 7:42 PM",
+      completedAt: "Aug 16, 2026, 7:42 PM",
+      criticalCount: 3
+    },
+
     categories: [
       { key: "seo", label: "SEO", score: 86 },
       { key: "technical", label: "Technical", score: 91 },
