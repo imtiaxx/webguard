@@ -19,16 +19,19 @@
 (function () {
   "use strict";
 
-  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var LS_WEBSITE = "wga_website";
   var LS_THEME = "wga_theme";
+  var DEFAULT_WEBSITE = "mybusiness.com";
   var D = window.WGA_DATA;
 
   /* ------------------------------------------------------------------------
      1. State, helpers & dataset access
-     ------------------------------------------------------------------------ */
+      ------------------------------------------------------------------------ */
+  if (!localStorage.getItem(LS_WEBSITE)) localStorage.setItem(LS_WEBSITE, DEFAULT_WEBSITE);
+
   var state = {
-    website: localStorage.getItem(LS_WEBSITE) || "",
+    website: localStorage.getItem(LS_WEBSITE) || DEFAULT_WEBSITE,
     lastScan: "Today, 7:42 PM",
     theme: localStorage.getItem(LS_THEME) || "dark",
     filters: { severity: "all", category: "all", search: "" },
@@ -377,16 +380,13 @@
     emptyUrl.classList.remove("error");
     state.website = deriveDomain(value);
     localStorage.setItem(LS_WEBSITE, state.website);
-    startScan(function () {
-      if (location.hash !== "#/dashboard") location.hash = "#/dashboard";
-      else route();
-    });
+    startScan(function () { route(); });
   });
 
   emptyUrl.addEventListener("input", function () { emptyUrl.classList.remove("error"); });
 
   $("#scanBtn").addEventListener("click", function () {
-    startScan(function () { renderDashboard(); });
+    startScan(function () { route(); });
   });
 
   $("#exportBtn").addEventListener("click", function () {
@@ -394,7 +394,7 @@
   });
 
   $("#planRescanBtn").addEventListener("click", function () {
-    startScan(function () { renderDashboard(); });
+    startScan(function () { route(); });
   });
 
   /* ------------------------------------------------------------------------
@@ -704,7 +704,7 @@
     btn.addEventListener("click", function () {
       var action = btn.getAttribute("data-action");
       var goto = btn.getAttribute("data-goto");
-      if (action === "scan") startScan(function () { renderDashboard(); });
+      if (action === "scan") startScan(function () { route(); });
       else if (action === "report") toast("Report generated (demo)", "success");
       else if (goto) location.hash = goto;
     });
