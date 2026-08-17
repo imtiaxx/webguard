@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — WebGrowth AI</title>
+  <meta name="description" content="WebGrowth AI dashboard — understand, prioritize, act and measure your website's growth." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-theme="dark">
+
+  <div class="app">
+
+    <!-- ================= SIDEBAR ================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" />
+            <circle cx="12" cy="12" r="3.5" />
+          </svg>
+        </span>
+        <span class="brand-text">WebGrowth <em>AI</em></span>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav" aria-label="Dashboard navigation">
+        <span class="nav-group">Overview</span>
+        <a href="#/dashboard" class="nav-item" data-route="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          Dashboard
+        </a>
+
+        <span class="nav-group">Analyze</span>
+        <a href="#/issues" class="nav-item" data-route="issues">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+          Issues
+        </a>
+        <a href="#/pages" class="nav-item" data-route="pages">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
+          Pages
+        </a>
+
+        <span class="nav-group">AI</span>
+        <a href="#/advisor" class="nav-item" data-route="advisor">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="9" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4M12 15v1"/></svg>
+          AI Advisor
+        </a>
+
+        <span class="nav-group">Plan</span>
+        <a href="#/growth-plan" class="nav-item" data-route="growth-plan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5 11.5 9l2 2.5L16 9l2.5 3M3 3v16a2 2 0 0 0 2 2h16"/><path d="M5 6h14v6l-2-1-2 1.5L13 11l-2 2.5-2-2L7.5 14 5 12"/></svg>
+          Growth Plan
+        </a>
+
+        <span class="nav-group">Reporting</span>
+        <a href="#/reports" class="nav-item" data-route="reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+          Reports
+        </a>
+
+        <span class="nav-group">System</span>
+        <a href="#/settings" class="nav-item" data-route="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.09a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
+          Settings
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="#" class="nav-item help-link" id="helpLink">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 3.5M12 17h.01"/></svg>
+          Help
+        </a>
+        <div class="user-chip">
+          <span class="user-avatar">JD</span>
+          <span class="user-meta">
+            <strong>Jordan Davis</strong>
+            <small>jordan@company.com</small>
+          </span>
+          <a href="#" class="icon-btn logout-btn" id="logoutBtn" title="Log out" aria-label="Log out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ================= MAIN ================= -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
+            <span></span><span></span><span></span>
+          </button>
+          <h1 class="topbar-title" id="pageTitle">Dashboard</h1>
+        </div>
+
+        <div class="site-selector" id="siteSelector">
+          <span class="status-dot"></span>
+          <span class="site-selector-name" id="siteSelectorName">—</span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="topSearch" placeholder="Search issues, pages..." aria-label="Search" autocomplete="off" />
+          </div>
+          <div class="notif-wrap">
+            <button class="icon-btn" id="notifBtn" aria-label="Notifications">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+              <span class="notif-dot"></span>
+            </button>
+            <div class="notif-dropdown" id="notifDropdown">
+              <p class="notif-head">Notifications</p>
+              <ul class="notif-list" id="notifList"></ul>
+            </div>
+          </div>
+          <span class="user-avatar top-avatar">JD</span>
+        </div>
+      </header>
+
+      <main class="content" id="content">
+
+        <!-- ============ EMPTY STATE ============ -->
+        <section class="view" id="view-empty">
+          <div class="empty-card">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/><path d="m21 3-9 9M3 21l3-3 6 6 3-3-6-6-3 3z"/></svg>
+            </div>
+            <h2>Analyze Your Website</h2>
+            <p class="empty-sub">Enter your website URL to begin. WebGrowth AI will scan, analyze and score it automatically.</p>
+            <form id="emptyForm" class="empty-form" novalidate>
+              <input type="url" id="emptyUrl" class="empty-input" placeholder="https://yourwebsite.com" value="https://mybusiness.com" required />
+              <button type="submit" class="btn btn-primary">Analyze Website</button>
+            </form>
+            <p class="empty-hint">Free scan &bull; No signup needed &bull; Results in minutes</p>
+          </div>
+        </section>
+
+        <!-- ============ DASHBOARD ============ -->
+        <section class="view" id="view-dashboard">
+          <div class="content-inner">
+
+            <!-- Website control bar -->
+            <div class="control-bar">
+              <div class="control-info">
+                <p class="control-website">Website: <strong id="controlWebsite">—</strong></p>
+                <p class="control-scan">Last Scan: <span id="controlLastScan">—</span></p>
+              </div>
+              <div class="control-actions">
+                <button class="btn btn-primary" id="scanBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+                  Scan Website
+                </button>
+                <button class="btn btn-ghost" id="exportBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                  Export Report
+                </button>
+              </div>
+            </div>
+
+            <!-- Growth score -->
+            <div class="card growth-card">
+              <div class="growth-score">
+                <div class="score-ring" aria-hidden="true">
+                  <svg viewBox="0 0 180 180">
+                    <circle class="ring-track" cx="90" cy="90" r="76" />
+                    <circle class="ring-progress ring-lg" id="mainRing" cx="90" cy="90" r="76" data-score="82" />
+                  </svg>
+                  <div class="score-num"><strong id="mainScore">0</strong><span>/ 100</span></div>
+                </div>
+                <div class="growth-info">
+                  <h2 class="card-title">Website Growth Score</h2>
+                  <div class="growth-status">
+                    <span class="badge badge-good" id="mainScoreStatus">Good</span>
+                    <span class="growth-change up" id="mainScoreChange">↑ +6 since previous audit</span>
+                  </div>
+                  <p class="growth-caption">Overall health of mybusiness.com across all five categories.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Category scores -->
+            <div class="grid-cats" id="categoryCards"></div>
+
+            <!-- AI Executive summary -->
+            <div class="card ai-summary-card">
+              <div class="ai-summary-head">
+                <div class="ai-summary-title">
+                  <span class="ai-orb" aria-hidden="true"></span>
+                  <div>
+                    <h2 class="card-title">AI Website Analysis</h2>
+                    <p class="ai-powered">WebGrowth AI — Your Website Growth Analyst</p>
+                  </div>
+                </div>
+                <a href="#/advisor" class="btn btn-ghost btn-sm">Ask AI Advisor →</a>
+              </div>
+              <p class="ai-summary-text" id="aiSummaryHeadline"></p>
+              <div class="ai-summary-blocks">
+                <div class="ai-summary-block block-key">
+                  <span class="ai-summary-label">Key Insight</span>
+                  <p id="aiKeyInsight"></p>
+                </div>
+                <div class="ai-summary-block block-why">
+                  <span class="ai-summary-label">Why It Matters</span>
+                  <p id="aiWhyMatters"></p>
+                </div>
+                <div class="ai-summary-block block-next">
+                  <span class="ai-summary-label">Recommended Next Step</span>
+                  <p id="aiNextStep"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI Insights -->
+            <div class="section-block">
+              <div class="section-head-row">
+                <div>
+                  <h2 class="card-title">AI Insights</h2>
+                  <p class="section-subtext">What the latest analysis found across your website.</p>
+                </div>
+                <a href="#/advisor" class="text-link">Ask AI Advisor →</a>
+              </div>
+              <div class="ai-insights-row" id="aiInsightCards"></div>
+            </div>
+
+            <!-- Priority actions -->
+            <div class="section-block">
+              <div class="section-head-row">
+                <div>
+                  <h2 class="card-title">What Should You Fix First?</h2>
+                  <p class="section-subtext">AI-ranked recommendations based on impact, severity, affected pages and effort.</p>
+                </div>
+                <a href="#/issues" class="text-link">View All Issues →</a>
+              </div>
+              <div class="prio-legend" aria-label="Priority levels">
+                <span class="prio-legend-item prio-l-critical"><i></i>Critical</span>
+                <span class="prio-legend-item prio-l-high"><i></i>High</span>
+                <span class="prio-legend-item prio-l-medium"><i></i>Medium</span>
+                <span class="prio-legend-item prio-l-low"><i></i>Low</span>
+                <span class="prio-legend-hint">Priority score = impact × affected pages × difficulty</span>
+              </div>
+              <div class="priority-list" id="priorityList"></div>
+            </div>
+
+            <!-- Growth plan progress -->
+            <div class="section-block">
+              <div class="section-head-row">
+                <div>
+                  <h2 class="card-title">Your Growth Plan <span class="badge badge-neutral">AI-Generated</span></h2>
+                  <p class="section-subtext" id="planMeta">—</p>
+                </div>
+                <a href="#/growth-plan" class="text-link">Continue Growth Plan →</a>
+              </div>
+              <div class="card plan-overview">
+                <div class="plan-progress">
+                  <div class="plan-progress-fill" id="planProgressFill"></div>
+                </div>
+                <div class="plan-progress-meta">
+                  <span id="planProgressLabel">—</span>
+                  <span class="plan-pct" id="planPct">—</span>
+                </div>
+                <ul class="plan-tasks" id="planTasks"></ul>
+                <div class="plan-rescan">
+                  <span class="plan-rescan-note" id="planRescanNote">—</span>
+                  <button class="btn btn-ghost btn-sm" id="planRescanBtn">Re-scan &amp; Measure</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Score trend -->
+            <div class="section-block">
+              <div class="section-head-row">
+                <div>
+                  <h2 class="card-title">Website Growth Trend</h2>
+                  <p class="section-subtext">Track your score across audits.</p>
+                </div>
+                <div class="seg-control" id="trendTabs">
+                  <button class="seg-btn active" data-range="7d">7 Days</button>
+                  <button class="seg-btn" data-range="30d">30 Days</button>
+                  <button class="seg-btn" data-range="90d">90 Days</button>
+                </div>
+              </div>
+              <div class="trend-wrap">
+                <div class="trend-chart" id="trendChart"></div>
+                <div class="trend-summary">
+                  <div class="trend-stat"><span class="trend-stat-label">Current</span><strong id="trendCurrent">—</strong></div>
+                  <div class="trend-stat"><span class="trend-stat-label">Previous</span><strong id="trendPrevious">—</strong></div>
+                  <div class="trend-stat"><span class="trend-stat-label">Improvement</span><strong class="up" id="trendImprovement">—</strong></div>
+                </div>
+                <p class="trend-empty" id="trendEmpty">Run another audit to begin tracking your website growth.</p>
+              </div>
+            </div>
+
+            <!-- Issue overview -->
+            <div class="section-block">
+              <div class="section-head-row">
+                <div>
+                  <h2 class="card-title">Website Issues</h2>
+                  <p class="section-subtext">Severity and category distribution from the latest audit.</p>
+                </div>
+                <a href="#/issues" class="text-link">View All Issues →</a>
+              </div>
+              <div class="grid-2">
+                <div class="card issue-overview">
+                  <h3 class="card-sub">By Severity</h3>
+                  <div class="issue-counts" id="severityCounts"></div>
+                </div>
+                <div class="card issue-overview">
+                  <h3 class="card-sub">By Category</h3>
+                  <div class="issue-counts" id="categoryCounts"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Top affected pages -->
+            <div class="section-block">
+              <div class="section-head-row">
+                <div>
+                  <h2 class="card-title">Pages That Need Attention</h2>
+                  <p class="section-subtext">Click a page for detailed analysis.</p>
+                </div>
+                <a href="#/pages" class="text-link">View All Pages →</a>
+              </div>
+              <div class="card table-card">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Page</th>
+                      <th>Status</th>
+                      <th>SEO</th>
+                      <th>Performance</th>
+                      <th>Issues</th>
+                      <th>Priority</th>
+                    </tr>
+                  </thead>
+                  <tbody id="topPages"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- AI visibility -->
+            <div class="section-block">
+              <div class="section-head-row">
+                <div>
+                  <h2 class="card-title">AI Visibility</h2>
+                  <p class="section-subtext">How well AI-powered systems can understand your content.</p>
+                </div>
+                <a href="#/issues/ai" class="text-link">View AI Visibility →</a>
+              </div>
+              <div class="card ai-vis-card">
+                <div class="ai-vis-score">
+                  <span class="ai-vis-ring" id="aiVisRing"></span>
+                  <div>
+                    <strong id="aiVisScore">0</strong>
+                    <span>/ 100</span>
+                  </div>
+                </div>
+                <div class="ai-vis-cols">
+                  <div>
+                    <h3 class="card-sub">Detected Strengths</h3>
+                    <ul class="check-list" id="aiVisStrengths"></ul>
+                  </div>
+                  <div>
+                    <h3 class="card-sub">Opportunities</h3>
+                    <ul class="warn-list" id="aiVisOpps"></ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent activity + quick actions -->
+            <div class="grid-2 grid-activity">
+              <div class="card">
+                <h2 class="card-title">Recent Activity</h2>
+                <ul class="timeline" id="activityTimeline"></ul>
+              </div>
+              <div class="card">
+                <h2 class="card-title">Quick Actions</h2>
+                <div class="quick-actions">
+                  <button class="btn btn-ghost" data-goto="#/dashboard" data-action="scan">Scan Website</button>
+                  <button class="btn btn-ghost" data-goto="#/advisor">Ask AI</button>
+                  <button class="btn btn-ghost" data-goto="#/issues">View Issues</button>
+                  <button class="btn btn-ghost" data-action="report">Generate Report</button>
+                  <button class="btn btn-ghost" data-goto="#/growth-plan">View Growth Plan</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ============ ISSUES ============ -->
+        <section class="view" id="view-issues">
+          <div class="content-inner">
+            <div class="view-head">
+              <div>
+                <h2 class="view-title">Issues</h2>
+                <p class="view-sub" id="issuesCountLabel">—</p>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <div class="seg-control" id="severityFilter">
+                <button class="seg-btn active" data-sev="all">All</button>
+                <button class="seg-btn" data-sev="critical">Critical</button>
+                <button class="seg-btn" data-sev="high">High</button>
+                <button class="seg-btn" data-sev="medium">Medium</button>
+                <button class="seg-btn" data-sev="low">Low</button>
+              </div>
+              <div class="chip-control" id="categoryFilter">
+                <button class="chip active" data-cat="all">All</button>
+                <button class="chip" data-cat="SEO">SEO</button>
+                <button class="chip" data-cat="Technical">Technical</button>
+                <button class="chip" data-cat="Performance">Performance</button>
+                <button class="chip" data-cat="Accessibility">Accessibility</button>
+                <button class="chip" data-cat="AI Visibility">AI Visibility</button>
+              </div>
+            </div>
+
+            <div class="card table-card">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Issue</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Affected Pages</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="issuesList"></tbody>
+              </table>
+              <p class="list-empty" id="issuesEmpty" hidden>No issues match your filters.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ ISSUE DETAIL ============ -->
+        <section class="view" id="view-issue-detail">
+          <div class="content-inner" id="issueDetailRoot"></div>
+        </section>
+
+        <!-- ============ PAGES ============ -->
+        <section class="view" id="view-pages">
+          <div class="content-inner">
+            <div class="view-head">
+              <div>
+                <h2 class="view-title">Pages</h2>
+                <p class="view-sub" id="pagesCountLabel">—</p>
+              </div>
+            </div>
+            <div class="card table-card">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>URL</th>
+                    <th>HTTP Status</th>
+                    <th>SEO Score</th>
+                    <th>Performance</th>
+                    <th>Issues</th>
+                    <th>Indexability</th>
+                  </tr>
+                </thead>
+                <tbody id="pagesList"></tbody>
+              </table>
+              <p class="list-empty" id="pagesEmpty" hidden>No pages match your search.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ PAGE DETAIL ============ -->
+        <section class="view" id="view-page-detail">
+          <div class="content-inner" id="pageDetailRoot"></div>
+        </section>
+
+        <!-- ============ AI ADVISOR ============ -->
+        <section class="view" id="view-advisor">
+          <div class="content-inner advisor-view">
+            <div class="view-head">
+              <div>
+                <h2 class="view-title">AI Growth Advisor</h2>
+                <p class="view-sub">Ask questions about your website and understand what to improve next.</p>
+              </div>
+            </div>
+
+            <div class="advisor-empty" id="advisorEmpty" hidden>
+              <span class="ai-orb advisor-empty-orb" aria-hidden="true"></span>
+              <h3 class="advisor-empty-title">AI Growth Advisor</h3>
+              <p class="advisor-empty-text">Analyze your website first and I'll help you understand what needs attention.</p>
+              <button class="btn btn-primary" id="advisorAnalyzeBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+                Analyze Website
+              </button>
+            </div>
+
+            <div class="advisor-error" id="advisorError" hidden>
+              <span class="advisor-error-icon" aria-hidden="true">!</span>
+              <h3 class="advisor-error-title">AI Advisor temporarily unavailable.</h3>
+              <p class="advisor-error-text">Your website audit is still available. Try the AI Advisor again shortly.</p>
+              <button class="btn btn-primary" id="advisorRetryBtn">Try Again</button>
+            </div>
+
+            <div id="advisorLive" hidden>
+              <div class="advisor-context" id="advisorContext">
+                <span class="ai-status-dot" aria-hidden="true"></span>
+                <div class="advisor-context-site">
+                  <span class="advisor-context-label">Analyzing:</span>
+                  <strong id="ctxSite">—</strong>
+                </div>
+                <div class="advisor-context-audit">
+                  <span class="advisor-context-label">Latest Audit</span>
+                  <strong id="ctxScore">—</strong>
+                </div>
+              </div>
+              <div class="advisor-chips" id="advisorChips"></div>
+              <div class="card advisor-card">
+                <div class="chat-window" id="advisorMessages"></div>
+                <div class="chat-input-wrap">
+                  <input type="text" id="advisorInput" class="chat-input" placeholder="Ask about your website..." autocomplete="off" aria-label="Ask about your website" />
+                  <button class="chat-send" id="advisorSend" aria-label="Send">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                  </button>
+                </div>
+                <p class="chat-metadata" id="chatMetadata">WebGrowth AI — Your Website Growth Analyst · Based on latest website audit</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ GROWTH PLAN ============ -->
+        <section class="view" id="view-growth-plan">
+          <div class="content-inner">
+            <div class="view-head">
+              <div>
+                <h2 class="view-title">AI-Generated Growth Plan</h2>
+                <p class="view-sub" id="planViewSub">Your recommended path to improve website health.</p>
+              </div>
+              <span class="badge badge-good" id="planTotalBadge">—</span>
+            </div>
+            <div class="card plan-full">
+              <div class="plan-progress">
+                <div class="plan-progress-fill" id="planTotalFill"></div>
+              </div>
+              <div class="plan-progress-meta">
+                <span>Overall Progress</span>
+                <span class="plan-pct" id="planTotalPct">—</span>
+              </div>
+              <div id="planDetailList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ REPORTS ============ -->
+        <section class="view" id="view-reports">
+          <div class="content-inner">
+            <div class="view-head">
+              <div>
+                <h2 class="view-title">Reports</h2>
+                <p class="view-sub">Your previous audit reports.</p>
+              </div>
+              <button class="btn btn-primary" id="newReportBtn">Generate Report</button>
+            </div>
+            <div class="reports-list" id="reportsList"></div>
+          </div>
+        </section>
+
+        <!-- ============ SETTINGS ============ -->
+        <section class="view" id="view-settings">
+          <div class="content-inner settings-view">
+            <div class="view-head">
+              <div>
+                <h2 class="view-title">Settings</h2>
+                <p class="view-sub">Manage your account, website and preferences.</p>
+              </div>
+            </div>
+
+            <div class="settings-grid">
+              <div class="card">
+                <h2 class="card-title">Account</h2>
+                <div class="field">
+                  <label for="setName">Name</label>
+                  <input type="text" id="setName" value="Jordan Davis" />
+                </div>
+                <div class="field">
+                  <label for="setEmail">Email</label>
+                  <input type="email" id="setEmail" value="jordan@company.com" />
+                </div>
+                <div class="field">
+                  <label for="setPassword">Password</label>
+                  <input type="password" id="setPassword" placeholder="••••••••" />
+                </div>
+                <button class="btn btn-primary" data-save="account">Save Account</button>
+              </div>
+
+              <div class="card">
+                <h2 class="card-title">Website</h2>
+                <div class="field">
+                  <label for="setUrl">Website URL</label>
+                  <input type="url" id="setUrl" value="https://mybusiness.com" />
+                </div>
+                <div class="field">
+                  <label for="setMaxPages">Max Pages to Crawl</label>
+                  <select id="setMaxPages">
+                    <option>100</option>
+                    <option selected>250</option>
+                    <option>500</option>
+                    <option>1000</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="setDepth">Crawl Depth</label>
+                  <select id="setDepth">
+                    <option>1</option>
+                    <option selected>2</option>
+                    <option>3</option>
+                    <option>5</option>
+                  </select>
+                </div>
+                <button class="btn btn-primary" data-save="website">Save Website Settings</button>
+              </div>
+
+              <div class="card">
+                <h2 class="card-title">Notifications</h2>
+                <div class="toggle-row">
+                  <div>
+                    <strong>Audit completed</strong>
+                    <small>When a website scan finishes</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span></span></label>
+                </div>
+                <div class="toggle-row">
+                  <div>
+                    <strong>Critical issue detected</strong>
+                    <small>When a critical problem appears</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span></span></label>
+                </div>
+                <div class="toggle-row">
+                  <div>
+                    <strong>Score change</strong>
+                    <small>When your growth score moves</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" /><span></span></label>
+                </div>
+                <div class="toggle-row">
+                  <div>
+                    <strong>Monitoring alerts</strong>
+                    <small>Uptime and availability alerts</small>
+                  </div>
+                  <label class="switch"><input type="checkbox" /><span></span></label>
+                </div>
+                <button class="btn btn-primary" data-save="notifications">Save Preferences</button>
+              </div>
+
+              <div class="card">
+                <h2 class="card-title">Appearance</h2>
+                <p class="field-hint">Choose your dashboard theme.</p>
+                <div class="theme-buttons">
+                  <button class="btn btn-ghost" data-theme-btn="dark">Dark mode</button>
+                  <button class="btn btn-ghost" data-theme-btn="light">Light mode</button>
+                </div>
+                <button class="btn btn-primary" data-save="appearance">Save Appearance</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= SCAN OVERLAY ================= -->
+  <div class="scan-overlay" id="scanOverlay" aria-hidden="true">
+    <div class="scan-card">
+      <div class="scan-head">
+        <span class="scan-spinner" aria-hidden="true"></span>
+        <h2 id="scanTitle">Website Audit In Progress</h2>
+      </div>
+      <ul class="scan-steps" id="scanSteps"></ul>
+      <div class="scan-progress">
+        <div class="plan-progress">
+          <div class="plan-progress-fill" id="scanProgressFill"></div>
+        </div>
+        <div class="scan-progress-meta">
+          <span>Estimated progress</span>
+          <span id="scanProgressLabel">0%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= REPORT MODAL ================= -->
+  <div class="modal-backdrop" id="reportModal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 class="card-title" id="reportModalTitle">Website Audit Report</h2>
+        <button class="icon-btn modal-close" id="reportModalClose" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="reportModalContent"></div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="reportModalPdf">Generate PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>

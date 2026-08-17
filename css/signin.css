@@ -1,0 +1,948 @@
+/* ==========================================================================
+   WebGrowth AI — Sign In Page Stylesheet
+   Sections:
+   1. Design tokens
+   2. Reset & base
+   3. Background
+   4. Top bar
+   5. Layout
+   6. Brand panel
+   7. Auth card
+   8. Form fields & validation
+   9. Buttons
+   10. Divider & social
+   11. Switch & trust
+   12. Footer
+   13. Success overlay
+   14. Animations
+   15. Responsive
+   16. Reduced motion
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Design tokens
+   -------------------------------------------------------------------------- */
+:root {
+  --bg: #060a17;
+  --bg-soft: #0a1122;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-hover: rgba(255, 255, 255, 0.07);
+  --panel: rgba(13, 20, 38, 0.78);
+  --primary: #3b82f6;
+  --primary-bright: #60a5fa;
+  --primary-dim: rgba(59, 130, 246, 0.14);
+  --secondary: #22d3ee;
+  --text: #e8edf7;
+  --muted: #94a3b8;
+  --border: rgba(148, 163, 184, 0.16);
+  --green: #34d399;
+  --red: #f87171;
+  --red-dim: rgba(248, 113, 113, 0.12);
+  --radius: 18px;
+  --radius-sm: 10px;
+  --shadow: 0 24px 70px rgba(2, 8, 30, 0.55);
+  --glow: 0 0 42px rgba(59, 130, 246, 0.35);
+  --gradient: linear-gradient(135deg, #3b82f6 0%, #22d3ee 100%);
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   2. Reset & base
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  font-size: 15px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button {
+  font-family: inherit;
+}
+
+svg {
+  display: block;
+}
+
+em {
+  font-style: normal;
+  color: var(--secondary);
+}
+
+::selection {
+  background: rgba(59, 130, 246, 0.35);
+  color: #fff;
+}
+
+.auth-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  z-index: 1;
+}
+
+/* --------------------------------------------------------------------------
+   3. Background
+   -------------------------------------------------------------------------- */
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 500px at 12% -10%, rgba(59, 130, 246, 0.16), transparent 60%),
+    radial-gradient(800px 500px at 100% 110%, rgba(34, 211, 238, 0.1), transparent 60%),
+    linear-gradient(180deg, #060a17 0%, #081022 100%);
+}
+
+.bg-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.5;
+}
+
+.bg-glow.glow-a {
+  width: 460px;
+  height: 460px;
+  top: -160px;
+  left: -120px;
+  background: rgba(59, 130, 246, 0.18);
+}
+
+.bg-glow.glow-b {
+  width: 420px;
+  height: 420px;
+  right: -140px;
+  bottom: -160px;
+  background: rgba(34, 211, 238, 0.12);
+}
+
+.bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, #000 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, #000 40%, transparent 100%);
+}
+
+.bg-nodes .node {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(96, 165, 250, 0.5);
+  box-shadow: 0 0 10px rgba(96, 165, 250, 0.55);
+  animation: node-float 9s ease-in-out infinite;
+}
+
+.bg-nodes .node:nth-child(2n) {
+  background: rgba(34, 211, 238, 0.45);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
+  animation-duration: 11s;
+}
+
+.bg-nodes .node:nth-child(3n) {
+  animation-delay: -3s;
+}
+
+.bg-particles span {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.35);
+  animation: particle-rise 14s linear infinite;
+  opacity: 0;
+}
+
+.bg-particles span:nth-child(1) { left: 8%; bottom: -4px; animation-delay: 0s; }
+.bg-particles span:nth-child(2) { left: 18%; bottom: -4px; animation-delay: 3s; }
+.bg-particles span:nth-child(3) { left: 30%; bottom: -4px; animation-delay: 6s; }
+.bg-particles span:nth-child(4) { left: 44%; bottom: -4px; animation-delay: 9s; }
+.bg-particles span:nth-child(5) { left: 58%; bottom: -4px; animation-delay: 2s; }
+.bg-particles span:nth-child(6) { left: 68%; bottom: -4px; animation-delay: 5s; }
+.bg-particles span:nth-child(7) { left: 78%; bottom: -4px; animation-delay: 8s; }
+.bg-particles span:nth-child(8) { left: 88%; bottom: -4px; animation-delay: 11s; }
+.bg-particles span:nth-child(9) { left: 14%; bottom: -4px; animation-delay: 1.5s; }
+.bg-particles span:nth-child(10) { left: 36%; bottom: -4px; animation-delay: 4.5s; }
+.bg-particles span:nth-child(11) { left: 52%; bottom: -4px; animation-delay: 7.5s; }
+.bg-particles span:nth-child(12) { left: 82%; bottom: -4px; animation-delay: 10.5s; }
+
+/* --------------------------------------------------------------------------
+   4. Top bar
+   -------------------------------------------------------------------------- */
+.auth-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 34px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--gradient);
+  color: #fff;
+  box-shadow: 0 5px 16px rgba(59, 130, 246, 0.35);
+}
+
+.brand-mark svg {
+  width: 19px;
+  height: 19px;
+}
+
+.back-link {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.back-link:hover {
+  color: var(--primary-bright);
+}
+
+/* --------------------------------------------------------------------------
+   5. Layout
+   -------------------------------------------------------------------------- */
+.auth-layout {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 40px;
+  width: min(1160px, 100%);
+  margin: 0 auto;
+  padding: 24px 34px 40px;
+}
+
+/* --------------------------------------------------------------------------
+   6. Brand panel
+   -------------------------------------------------------------------------- */
+.auth-brand-inner {
+  max-width: 480px;
+  animation: fade-up 0.7s ease both;
+}
+
+.auth-visual {
+  display: block;
+  width: 200px;
+  margin-bottom: 26px;
+  color: rgba(96, 165, 250, 0.75);
+  filter: drop-shadow(0 0 24px rgba(59, 130, 246, 0.25));
+}
+
+.auth-brand-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.auth-tagline {
+  margin-top: 14px;
+  font-size: 1.18rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.auth-support {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  max-width: 440px;
+}
+
+.auth-benefits {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.auth-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.benefit-check {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--primary-dim);
+  color: var(--primary-bright);
+}
+
+.benefit-check svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* --------------------------------------------------------------------------
+   7. Auth card
+   -------------------------------------------------------------------------- */
+.auth-main {
+  justify-self: center;
+  width: 100%;
+  max-width: 440px;
+  animation: fade-up 0.7s ease 0.12s both;
+}
+
+.mobile-tagline {
+  display: none;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin-bottom: 20px;
+}
+
+.auth-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 34px 34px 26px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+}
+
+.auth-card-head {
+  margin-bottom: 24px;
+}
+
+.auth-card-title {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.auth-card-sub {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* --------------------------------------------------------------------------
+   8. Form fields & validation
+   -------------------------------------------------------------------------- */
+.field {
+  margin-bottom: 16px;
+}
+
+.field label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 7px;
+  color: var(--text);
+  transition: color 0.2s ease;
+}
+
+.field:focus-within label {
+  color: var(--primary-bright);
+}
+
+.field input[type="email"],
+.field input[type="password"] {
+  width: 100%;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.field input::placeholder {
+  color: rgba(148, 163, 184, 0.55);
+}
+
+.field input:focus {
+  border-color: rgba(96, 165, 250, 0.65);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16), 0 0 22px rgba(59, 130, 246, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.field input.is-valid {
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.field input.is-invalid {
+  border-color: rgba(248, 113, 113, 0.6);
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.12);
+}
+
+.field-error {
+  display: none;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--red);
+  font-weight: 500;
+}
+
+.field-error.visible {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.field-error.visible::before {
+  content: "!";
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--red-dim);
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--red);
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.password-wrap input {
+  padding-right: 46px;
+}
+
+.toggle-pass {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.toggle-pass:hover {
+  color: var(--primary-bright);
+  background: var(--surface-hover);
+}
+
+.toggle-pass:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+.toggle-pass svg {
+  width: 19px;
+  height: 19px;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toggle-pass .eye-closed {
+  display: none;
+}
+
+.toggle-pass[aria-pressed="true"] .eye-open {
+  display: none;
+}
+
+.toggle-pass[aria-pressed="true"] .eye-closed {
+  display: block;
+  animation: eye-swap 0.2s ease;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 22px;
+  flex-wrap: wrap;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.check-box {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: transparent;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.check-box svg {
+  width: 11px;
+  height: 11px;
+}
+
+.check input:checked + .check-box {
+  background: var(--gradient);
+  border-color: transparent;
+  color: #fff;
+}
+
+.check input:focus-visible + .check-box {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+
+.check-label {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.forgot-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--primary-bright);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.forgot-link:hover {
+  color: var(--secondary);
+  text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   9. Buttons
+   -------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 0.93rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
+}
+
+.btn:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-primary {
+  background: var(--gradient);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(59, 130, 246, 0.3);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 30px rgba(59, 130, 246, 0.45);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-primary.is-loading .btn-label {
+  visibility: hidden;
+}
+
+.btn-primary.is-loading .btn-spinner {
+  display: block;
+}
+
+.btn-primary.is-success {
+  background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+  box-shadow: 0 8px 22px rgba(52, 211, 153, 0.3);
+}
+
+.btn-spinner {
+  display: none;
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   10. Divider & social
+   -------------------------------------------------------------------------- */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.btn-google {
+  width: 100%;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.btn-google:hover {
+  background: var(--surface-hover);
+  border-color: rgba(96, 165, 250, 0.4);
+  transform: translateY(-1px);
+}
+
+.btn-google svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* --------------------------------------------------------------------------
+   11. Switch & trust
+   -------------------------------------------------------------------------- */
+.auth-switch {
+  margin-top: 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 700;
+  color: var(--primary-bright);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.link-btn:hover {
+  color: var(--secondary);
+  text-decoration: underline;
+}
+
+.trust-note {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.form-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: var(--red-dim);
+  color: var(--red);
+  animation: fade-up 0.25s ease;
+}
+
+.form-banner.info {
+  border-color: rgba(96, 165, 250, 0.35);
+  background: var(--primary-dim);
+  color: var(--primary-bright);
+}
+
+.form-banner::before {
+  content: "";
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* --------------------------------------------------------------------------
+   12. Footer
+   -------------------------------------------------------------------------- */
+.auth-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 18px 24px 26px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.auth-footer a {
+  transition: color 0.2s ease;
+}
+
+.auth-footer a:hover {
+  color: var(--primary-bright);
+}
+
+/* --------------------------------------------------------------------------
+   13. Success overlay
+   -------------------------------------------------------------------------- */
+.success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(3, 7, 18, 0.75);
+  backdrop-filter: blur(5px);
+  animation: fade-in 0.3s ease;
+}
+
+.success-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 56px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  box-shadow: var(--shadow);
+  text-align: center;
+  animation: pop-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.success-check {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--green);
+  box-shadow: 0 0 26px rgba(52, 211, 153, 0.3);
+}
+
+.success-check svg {
+  width: 26px;
+  height: 26px;
+}
+
+.success-card h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.success-card p {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* --------------------------------------------------------------------------
+   14. Animations
+   -------------------------------------------------------------------------- */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.92) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes eye-swap {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes node-float {
+  0%, 100% { transform: translateY(0); opacity: 0.6; }
+  50% { transform: translateY(-12px); opacity: 1; }
+}
+
+@keyframes particle-rise {
+  0% { transform: translateY(0); opacity: 0; }
+  12% { opacity: 0.5; }
+  88% { opacity: 0.35; }
+  100% { transform: translateY(-105vh); opacity: 0; }
+}
+
+/* --------------------------------------------------------------------------
+   15. Responsive
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding-top: 8px;
+  }
+
+  .auth-brand {
+    display: none;
+  }
+
+  .mobile-tagline {
+    display: block;
+  }
+
+  .auth-main {
+    max-width: 460px;
+  }
+}
+
+@media (max-width: 560px) {
+  .auth-topbar {
+    padding: 18px 18px 6px;
+  }
+
+  .auth-layout {
+    padding: 14px 16px 28px;
+  }
+
+  .auth-card {
+    padding: 26px 20px 22px;
+  }
+
+  .auth-card-title {
+    font-size: 1.35rem;
+  }
+
+  .form-row {
+    margin-bottom: 18px;
+  }
+
+  .auth-footer {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 16px 20px;
+  }
+
+  .success-card {
+    padding: 32px 26px;
+  }
+}
+
+@media (max-width: 380px) {
+  .auth-topbar .back-link {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   16. Reduced motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+    transition-delay: 0s !important;
+  }
+}
