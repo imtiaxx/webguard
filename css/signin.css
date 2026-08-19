@@ -460,6 +460,12 @@ em {
   color: var(--red);
 }
 
+.field-hint {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--gray-mid);
+}
+
 .password-wrap {
   position: relative;
 }

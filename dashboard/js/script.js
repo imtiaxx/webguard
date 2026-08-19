@@ -546,12 +546,12 @@
     closeAllDropdowns();
     confirmDialog({
       title: "Log out?",
-      text: "You'll return to the WebGrowth AI landing page (demo session).",
+      text: "You'll be returned to the sign-in page.",
       okLabel: "Log Out",
       danger: true,
       onConfirm: function () {
-        toast("Logged out (demo)", "info");
-        setTimeout(function () { window.location.href = "../index.html"; }, 700);
+        if (window.WGA_LOGOUT) window.WGA_LOGOUT();
+        else window.location.href = "../index.html";
       }
     });
   });
@@ -560,12 +560,12 @@
     e.preventDefault();
     confirmDialog({
       title: "Log out?",
-      text: "You'll return to the WebGrowth AI landing page (demo session).",
+      text: "You'll be returned to the sign-in page.",
       okLabel: "Log Out",
       danger: true,
       onConfirm: function () {
-        toast("Logged out (demo)", "info");
-        setTimeout(function () { window.location.href = "../index.html"; }, 700);
+        if (window.WGA_LOGOUT) window.WGA_LOGOUT();
+        else window.location.href = "../index.html";
       }
     });
   });

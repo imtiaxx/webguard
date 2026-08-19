@@ -4,18 +4,19 @@
    1. Helpers & state
    2. Password visibility toggle
    3. Validation
-   4. Submit flow (demo auth isolated in handleLogin)
-   5. Secondary links (demo)
+   4. Submit flow (real auth API via handleLogin)
+   5. Secondary links
    6. Init
    ========================================================================== */
 (function () {
   "use strict";
 
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var API_BASE = (window.WGA_CONFIG && window.WGA_CONFIG.apiBase) || "";
 
   /* ------------------------------------------------------------------------
      1. Helpers & state
-     ------------------------------------------------------------------------ */
+      ------------------------------------------------------------------------ */
   var form = document.getElementById("signinForm");
   var emailInput = document.getElementById("email");
   var passwordInput = document.getElementById("password");
@@ -29,6 +30,14 @@
 
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   var MIN_PASSWORD = 8;
+
+  var ERROR_MESSAGES = {
+    INVALID_CREDENTIALS: "Invalid email or password.",
+    UNAUTHENTICATED: "Your session is no longer valid. Please sign in again.",
+    RATE_LIMITED: "Too many sign-in attempts. Please try again in a few minutes.",
+    VALIDATION_ERROR: "Please check your email and password and try again.",
+    SERVER: "Something went wrong on our side. Please try again shortly."
+  };
 
   function setError(input, errorEl, message) {
     if (message) {
@@ -64,7 +73,7 @@
 
   /* ------------------------------------------------------------------------
      2. Password visibility toggle
-     ------------------------------------------------------------------------ */
+      ------------------------------------------------------------------------ */
   togglePass.addEventListener("click", function () {
     var visible = togglePass.getAttribute("aria-pressed") === "true";
     togglePass.setAttribute("aria-pressed", visible ? "false" : "true");
@@ -75,7 +84,7 @@
 
   /* ------------------------------------------------------------------------
      3. Validation
-     ------------------------------------------------------------------------ */
+      ------------------------------------------------------------------------ */
   function validateEmail() {
     var value = emailInput.value.trim();
     if (!value) return setError(emailInput, emailError, "Please enter your email address.");
@@ -105,17 +114,39 @@
   });
 
   /* ------------------------------------------------------------------------
-     4. Submit flow
-     DEMO AUTH — isolated here so a real authentication API can replace
-     handleLogin() later without touching the rest of the page.
+     4. Submit flow — real authentication API
      ------------------------------------------------------------------------ */
   function handleLogin(credentials) {
-    return new Promise(function (resolve, reject) {
-      setTimeout(function () {
-        if (credentials.email === "fail@demo.com") reject(new Error("invalid_credentials"));
-        else resolve({ user: credentials.email });
-      }, 1500);
+    return fetch(API_BASE + "/api/auth/login", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: credentials.email,
+        password: credentials.password,
+        remember: !!credentials.remember
+      })
+    }).then(function (response) {
+      return response.json().catch(function () { return null; }).then(function (body) {
+        if (!response.ok || !body || body.success !== true) {
+          var err = new Error("authentication_failed");
+          err.status = response.status;
+          err.code = body && body.error ? body.error.code : null;
+          err.serverMessage = body && body.error ? body.error.message : "";
+          throw err;
+        }
+        return { user: body.data.user };
+      });
     });
+  }
+
+  function handleAuthError(err) {
+    var message = ERROR_MESSAGES.SERVER;
+    if (err.code && ERROR_MESSAGES[err.code]) message = ERROR_MESSAGES[err.code];
+    else if (!err.status) message = "Unable to reach the server. Please check your connection and try again.";
+    showBanner(message);
+    passwordInput.value = "";
+    passwordInput.focus();
   }
 
   function setButtonState(state) {
@@ -165,48 +196,45 @@
         setTimeout(function () {
           submitting = false;
           showSuccess();
-        }, reduceMotion ? 0 : 900);
+        }, reduceMotion ? 300 : 900);
       })
-      .catch(function () {
+      .catch(function (err) {
         submitting = false;
         setButtonState("");
-        showBanner("Unable to sign in. Please check your email and password.");
-        passwordInput.value = "";
-        passwordInput.focus();
+        handleAuthError(err);
       });
   });
 
   /* ------------------------------------------------------------------------
-     5. Secondary links (demo)
-     ------------------------------------------------------------------------ */
+     5. Secondary links
+      ------------------------------------------------------------------------ */
   document.getElementById("forgotLink").addEventListener("click", function () {
     hideBanner();
-    showBanner("Password reset will be available soon (demo).", "info");
+    showBanner("Password reset is not available yet. Contact support for help.", "info");
   });
 
   document.getElementById("googleBtn").addEventListener("click", function () {
     hideBanner();
-    showBanner("Google sign-in is coming soon. Use email and password for now (demo).", "info");
+    showBanner("Google sign-in is coming soon. Use email and password for now.", "info");
   });
 
   document.getElementById("createLink").addEventListener("click", function () {
-    hideBanner();
-    showBanner("Account creation will be available soon (demo).", "info");
+    window.location.href = "signup.html";
   });
 
   document.getElementById("privacyLink").addEventListener("click", function (e) {
     e.preventDefault();
-    showBanner("Privacy policy coming soon (demo).", "info");
+    showBanner("Privacy policy coming soon.", "info");
   });
 
   document.getElementById("termsLink").addEventListener("click", function (e) {
     e.preventDefault();
-    showBanner("Terms of service coming soon (demo).", "info");
+    showBanner("Terms of service coming soon.", "info");
   });
 
   /* ------------------------------------------------------------------------
      6. Init
-     ------------------------------------------------------------------------ */
+      ------------------------------------------------------------------------ */
   if (localStorage.getItem("wga_remembered_email")) {
     emailInput.value = localStorage.getItem("wga_remembered_email");
   }
