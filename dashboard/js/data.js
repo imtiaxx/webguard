@@ -453,6 +453,107 @@
         "/blog": { score: 87, insight: "Blog pages are performing well; author and URL structure are minor opportunities.", recommendation: "Add author markup and shorten long URLs." },
         "/about": { score: 77, insight: "The about page performs acceptably; entity and contrast issues hold it back.", recommendation: "Complete business information and improve text contrast." }
       }
+    },
+
+    /* Help & Support content. Guides, FAQs and troubleshooting articles plus
+       demo answers for the "Ask WebGrowth AI" box. When a real backend is
+       added, this moves behind the help.* API endpoints. */
+    help: {
+      askFallback: "I need a bit more detail. Try one of the suggested questions or rephrase how can we help you?",
+
+      guides: [
+        { id: "guide-audit", title: "How to run your first audit", summary: "Connect a website and let WebGrowth AI scan it for SEO, technical, performance and accessibility issues.", min: "3 min",
+          steps: [
+            "Open the dashboard and click \"Connect & Analyze\" in the empty state, or use the website selector in the top bar.",
+            "Enter your website URL — for example https://mybusiness.com.",
+            "Wait for the scan to finish. The overview shows your growth score, category scores and top priorities.",
+            "Open the Issues tab to review findings, or the AI Advisor for a plain-language explanation."
+          ],
+          tips: "You can re-run an audit any time from the website selector." },
+        { id: "guide-issues", title: "Working with issues", summary: "Review, filter and update your detected issues so you always know what matters most.", min: "4 min",
+          steps: [
+            "Open Issues from the sidebar and use the severity, category and status chips to narrow results.",
+            "Click a column header to sort — try Priority Score to start with what matters most.",
+            "Open an issue to read the impact, affected pages and recommended action.",
+            "Set the status to In Progress while you fix it, then Resolved when done."
+          ],
+          tips: "Resolved issues move into your reports, showing month-over-month improvement." },
+        { id: "guide-ai", title: "Getting the most out of AI Advisor", summary: "Use the advisor to translate audit data into clear, prioritized next steps.", min: "3 min",
+          steps: [
+            "Open AI Advisor from the sidebar after a completed audit.",
+            "Ask questions in plain English, like \"What should I fix first?\"",
+            "Use the suggested actions to jump straight to the relevant screen.",
+            "Re-run the advisor after fixes to compare your progress."
+          ],
+          tips: "The advisor is powered by your latest audit — keep it fresh with regular scans." },
+        { id: "guide-plan", title: "Using your Growth Plan", summary: "A prioritized roadmap of tasks designed to move your growth score up.", min: "2 min",
+          steps: [
+            "Open Growth Plan to see tasks sorted by priority and impact.",
+            "Open a task to review details and its linked issues.",
+            "Toggle tasks to In Progress or Done as you complete them.",
+            "Return each week to follow the plan and keep your score climbing."
+          ],
+          tips: "Doing tasks in order maximizes your score gain per hour." },
+        { id: "guide-reports", title: "How to export a report", summary: "Share your progress with stakeholders by exporting a clean audit report.", min: "2 min",
+          steps: [
+            "Open Reports from the sidebar.",
+            "Preview the latest report, or open a previous one from the history list.",
+            "Save the report for your records.",
+            "Share feedback or request changes whenever you need a different view."
+          ],
+          tips: "Reports summarize score changes, open issues and completed fixes." },
+        { id: "guide-monitor", title: "Monitoring your score over time", summary: "Track your growth score and catch regressions before they hurt.", min: "2 min",
+          steps: [
+            "The overview score card shows your current score and the previous audit's score.",
+            "The trend chart plots score movement across audits.",
+            "Open Reports for fully summarized score history.",
+            "Configure notifications in Settings to get alerted about score changes."
+          ],
+          tips: "A steady upward trend is your goal — small dips are normal between fixes." }
+      ],
+
+      faqs: [
+        { id: "faq-audit-time", q: "How long does a website audit take?", a: "Most audits finish in under a minute in this demo. The scan walks your public pages, checks SEO, technical, performance and accessibility signals, then assembles your growth score and prioritized issues. Larger sites take longer because there are more pages to check." },
+        { id: "faq-score", q: "What does my growth score mean?", a: "The growth score is a 0–100 view of how well your website is set up for growth, combining SEO, technical health, performance, accessibility and AI visibility. 80+ is strong, 60–79 needs work, and below 60 usually signals pressing technical problems." },
+        { id: "faq-scan-hang", q: "My scan is taking too long. What should I do?", a: "First check your connection and that the website is reachable. In this demo you can close the scan and retry from the website selector. If a scan fails, the dashboard returns to a failed state with a Retry button so you can try again." },
+        { id: "faq-ai", q: "How does the AI Advisor work?", a: "The advisor reads your latest audit results and translates them into plain-English guidance: what's going well, what to fix first, and which screens to visit. It's a frontend demo, so answers come from bundled rules — a real model can be plugged in later." },
+        { id: "faq-status", q: "What do issue statuses mean?", a: "Open means the issue hasn't been addressed, In Progress means you're working on it, Resolved means it's fixed (and removed from your open counts), and Ignored means you've decided not to address it. You can always reopen an issue." },
+        { id: "faq-exclusions", q: "Why does a URL return 404?", a: "A 404 usually means a link points to a page that was moved or deleted. Restore the page, or update incoming links so users and search engines land somewhere useful. The Issues view lists affected URLs to help you find them." },
+        { id: "faq-settings", q: "Where are my settings stored?", a: "In this demo, settings like your name, email, crawl options and notification preferences are stored locally in your browser (localStorage). Connect your website via the website selector to keep everything in one place." },
+        { id: "faq-plan-update", q: "Is the Growth Plan updated automatically?", a: "The plan is rebuilt after each audit based on your current issues and their priority scores. Tasks you toggle to Done are tracked in your progress so reports can reflect your wins over time." }
+      ],
+
+      troubleshooting: [
+        { id: "tr-scan-failed", title: "Scan keeps failing", summary: "A scan can fail when the site is unreachable or returns an error.", steps: ["Check that the website can be opened in a browser.", "Remove the site and reconnect it from the website selector.", "Run the audit again from the overview or site menu.", "If it still fails, contact support for help."] },
+        { id: "tr-empty-dashboard", title: "Dashboard shows no data", summary: "Memory cleared or a fresh session can leave the dashboard empty.", steps: ["Connect your website from the empty state to seed demo data.", "Check that your localStorage isn't blocking site data.", "Use the website selector to re-attach the current site.", "Re-run an audit to repopulate every view."] },
+        { id: "tr-low-score", title: "My score is lower than expected", summary: "Scores drop for fixable reasons — check the priorities.", steps: ["Open the Issues view and sort by Priority Score.", "Fix critical and high severity items first.", "Re-run an audit to see your score update.", "Keep an eye on the trend chart for direction."] },
+        { id: "tr-missing-issues", title: "Issues are missing from a report", summary: "Filters or status changes can hide issues from a report.", steps: ["Reset the severity, category and status filters on the Issues view.", "Resolved and Ignored issues are excluded from open counts.", "Open the report again after fresh filters.", "Check the report date range to see what was included."] },
+        { id: "tr-notifications", title: "No notifications arriving", summary: "Notification preferences control which alerts appear.", steps: ["Open Settings and confirm your notification toggles.", "Re-run an audit — completion triggers a notification.", "Check the notification bell in the top bar.", "Alerts are simulated in this demo build."] },
+        { id: "tr-mobile-layout", title: "Layout looks wrong on mobile", summary: "The dashboard is responsive down to 375px wide screens.", steps: ["Use the hamburger menu to open the sidebar on small screens.", "Sidebar, tables and cards stack into single columns.", "If something looks off, try a hard refresh to clear old CSS.", "Report persistent layout issues through Contact Support."] }
+      ],
+
+      answers: [
+        { match: ["run an audit", "run audit", "start a scan", "scan my website", "how do i run", "how do i scan"],
+          text: "To run an audit: open the website selector in the top bar and reconnect your site, or press \"Connect & Analyze\" on the empty state. The scan walks your public pages and produces your growth score, category scores and prioritized issues. You can re-run an audit at any time from the website selector." },
+        { match: ["score low", "why is my score", "score dropped", "improve my score", "increase score"],
+          text: "Your growth score combines SEO, technical, performance, accessibility and AI visibility. If it's lower than expected, open Issues and sort by Priority Score — fixing critical and high-severity items first moves the needle fastest, then re-run an audit to confirm the improvement." },
+        { match: ["export a report", "export report", "generate pdf", "download report", "print report", "pdf"],
+          text: "Open Reports from the sidebar, preview the latest report (or pick one from history), then use the actions in the report modal. Reports summarize score changes, open issues and completed fixes so you can share progress with your team." },
+        { match: ["ai advisor", "ai work", "how does ai", "advisor", "ask ai"],
+          text: "The AI Advisor reads your latest audit and translates it into plain-language guidance: what's going well, what to fix first, and which screens to open. It currently answers from bundled demo rules, and a real model can be connected later." },
+        { match: ["issue status", "resolved", "in progress", "reopen", "statuses"],
+          text: "Issues move through four statuses: Open, In Progress, Resolved and Ignored. Open the issue detail view to change status — Resolved removes it from your open counts, Ignored keeps it out of your way, and you can reopen anything anytime." },
+        { match: ["growth plan", "plan", "roadmap", "tasks"],
+          text: "The Growth Plan is a prioritized task roadmap built from your current issues. Open each task to see its details, toggle it In Progress or Done, and follow the plan across audits — completed tasks are reflected in your reports." },
+        { match: ["connect website", "add website", "connect site", "change website", "remove website"],
+          text: "Use the website selector (top bar, next to the page title) to open the site menu, then choose Connect Website or Remove Website. Reconnecting re-seeds the demo data and lets you run a fresh audit." },
+        { match: ["notification", "alerts", "email me"],
+          text: "Open Settings → Notifications to control which alerts appear: audit completed, critical issues, score changes and monitoring alerts. Audit completion triggers a notification in the bell at the top of the screen (simulated in this demo)." },
+        { match: ["settings", "stored", "saved", "personal", "account"],
+          text: "Your name, email, crawl options, theme and notification preferences are stored locally in your browser via localStorage in this demo. They persist across visits on the same device — a real backend will sync them to your account." },
+        { match: ["feedback", "missing", "not working", "broken", "bug"],
+          text: "Something not working as expected? Try a quick troubleshooting step first: reconnect the website from the top-bar selector and re-run the audit to repopulate the demo data. If the issue persists, use Contact Support below and our team will help you out." }
+      ]
     }
   };
 })(window);

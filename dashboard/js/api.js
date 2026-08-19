@@ -198,6 +198,32 @@
 
     clearNotifications: function () {
       return wait(60).then(function () { return true; });
+    },
+
+    /* ---------------- Help & Support (demo store, Promise-shaped) ---------------- */
+    getHelpData: function () {
+      return wait(60).then(function () {
+        return {
+          guides: D.help.guides,
+          faqs: D.help.faqs,
+          troubleshooting: D.help.troubleshooting
+        };
+      });
+    },
+
+    /* Rule-based demo answer — replace with POST /api/help/ask */
+    askHelp: function (question) {
+      var q = String(question).toLowerCase();
+      return wait(500).then(function () {
+        var answers = D.help.answers;
+        for (var i = 0; i < answers.length; i++) {
+          var a = answers[i];
+          for (var k = 0; k < a.match.length; k++) {
+            if (q.indexOf(a.match[k]) !== -1) return a.text;
+          }
+        }
+        return D.help.askFallback;
+      });
     }
   };
 })(window);

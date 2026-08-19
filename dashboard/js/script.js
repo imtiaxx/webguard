@@ -275,7 +275,8 @@
     { id: "view-advisor", title: "AI Advisor" },
     { id: "view-growth-plan", title: "Growth Plan" },
     { id: "view-reports", title: "Reports" },
-    { id: "view-settings", title: "Settings" }
+    { id: "view-settings", title: "Settings" },
+    { id: "view-help", title: "Help & Support" }
   ];
 
   function showView(id) {
@@ -313,10 +314,11 @@
     var view = parts[0] || "dashboard";
 
     if (appState.status === "none") {
-      if (view === "advisor") {
-        showView("view-advisor");
-        setActiveNav("advisor");
-        renderAdvisor();
+      if (view === "advisor" || view === "help") {
+        showView(view === "advisor" ? "view-advisor" : "view-help");
+        setActiveNav(view);
+        if (view === "advisor") renderAdvisor();
+        else renderHelp();
         updateSiteLabels();
         closeMobileNav();
         return;
@@ -374,6 +376,10 @@
       case "settings":
         showView("view-settings");
         renderSettings();
+        break;
+      case "help":
+        showView("view-help");
+        renderHelp();
         break;
       default:
         showView("view-dashboard");
@@ -564,9 +570,8 @@
     });
   });
 
-  $("#helpLink").addEventListener("click", function (e) {
-    e.preventDefault();
-    toast("Help center coming soon (demo)", "info");
+  $("#helpLink").addEventListener("click", function () {
+    closeMobileNav();
   });
 
   document.addEventListener("click", function (e) {
@@ -1991,6 +1996,188 @@
         savePrefs(group);
       }
     }
+  });
+
+  /* ------------------------------------------------------------------------
+     14b. Help & Support
+      ------------------------------------------------------------------------ */
+  var helpData = { guides: [], faqs: [], troubleshooting: [] };
+
+  function openHelpArticle(article, kind) {
+    $("#helpModalTitle").textContent = article.title || article.q || "Help Article";
+    var html = "";
+    if (article.summary) {
+      html += '<p class="help-article-summary">' + esc(article.summary) + "</p>";
+    }
+    if (article.q) {
+      html += '<p class="help-article-summary">' + esc(article.q) + "</p>";
+    }
+    if (article.steps && article.steps.length) {
+      html += '<ol class="help-article-steps">';
+      for (var i = 0; i < article.steps.length; i++) {
+        html += "<li>" + esc(article.steps[i]) + "</li>";
+      }
+      html += "</ol>";
+    }
+    if (article.tips) {
+      html += '<p class="help-article-tips">' + esc(article.tips) + "</p>";
+    }
+    if (article.a) {
+      html += '<p class="help-article-answer">' + esc(article.a) + "</p>";
+    }
+    $("#helpModalBody").innerHTML = html;
+    openModal("helpModal");
+  }
+
+  function helpSearchIndex() {
+    var items = document.querySelectorAll('[data-help-title]');
+    for (var i = 0; i < items.length; i++) {
+      items[i].setAttribute(
+        "data-help-search",
+        (items[i].getAttribute("data-help-title") || "") + " " +
+        (items[i].getAttribute("data-help-summary") || "") + " " +
+        (items[i].textContent || "")
+      );
+    }
+  }
+
+  function applyHelpFilter(query) {
+    var q = query.toLowerCase();
+    var items = document.querySelectorAll('[data-help-search]');
+    var visible = 0;
+    for (var i = 0; i < items.length; i++) {
+      var match = !q || (items[i].getAttribute("data-help-search") || "").toLowerCase().indexOf(q) !== -1;
+      items[i].hidden = !match;
+      if (match) visible++;
+    }
+    $("#helpNoResults").hidden = visible !== 0;
+  }
+
+  function renderHelp() {
+    API.getHelpData().then(function (data) {
+      helpData = data;
+
+      var guidesHtml = "";
+      for (var i = 0; i < data.guides.length; i++) {
+        var g = data.guides[i];
+        guidesHtml +=
+          '<button type="button" class="help-guide-card" data-guide="' + esc(g.id) + '" data-help-title="' + esc(g.title) + '" data-help-summary="' + esc(g.summary) + '">' +
+            '<h3 class="help-guide-title">' + esc(g.title) + "</h3>" +
+            '<p class="help-guide-summary">' + esc(g.summary) + "</p>" +
+            '<span class="help-guide-meta"><span class="help-guide-min">' + esc(g.min) + "</span> Read guide</span>" +
+          "</button>";
+      }
+      $("#helpGuides").innerHTML = guidesHtml;
+
+      var faqHtml = "";
+      for (var j = 0; j < data.faqs.length; j++) {
+        var f = data.faqs[j];
+        faqHtml +=
+          '<div class="help-faq-item" data-help-title="' + esc(f.q) + '" data-help-summary="' + esc(f.a) + '">' +
+            '<button type="button" class="help-faq-btn" aria-expanded="false" aria-controls="helpFaqPanel' + j + '" data-faq="' + esc(f.id) + '">' +
+              '<span class="help-faq-q">' + esc(f.q) + "</span>" +
+              '<svg class="help-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+            "</button>" +
+            '<div class="help-faq-panel" id="helpFaqPanel' + j + '" hidden><p class="help-faq-a">' + esc(f.a) + "</p></div>" +
+          "</div>";
+      }
+      $("#helpFaq").innerHTML = faqHtml;
+
+      var troubleHtml = "";
+      for (var k = 0; k < data.troubleshooting.length; k++) {
+        var t = data.troubleshooting[k];
+        troubleHtml +=
+          '<div class="help-trouble-item" data-help-title="' + esc(t.title) + '" data-help-summary="' + esc(t.summary) + '">' +
+            '<button type="button" class="help-trouble-btn" aria-expanded="false" aria-controls="helpTroublePanel' + k + '" data-trouble="' + esc(t.id) + '">' +
+              '<span class="help-trouble-q"><strong>' + esc(t.title) + "</strong><small>" + esc(t.summary) + "</small></span>" +
+              '<svg class="help-trouble-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+            "</button>" +
+            '<div class="help-trouble-panel" id="helpTroublePanel' + k + '" hidden>' +
+              '<ol class="help-article-steps">' +
+              t.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") +
+              "</ol>" +
+            "</div>" +
+          "</div>";
+      }
+      $("#helpTrouble").innerHTML = troubleHtml;
+
+      helpSearchIndex();
+      var input = $("#helpSearchInput");
+      if (input && input.value) applyHelpFilter(input.value);
+    });
+  }
+
+  function askHelpQuestion(question) {
+    var q = (question || "").trim();
+    if (!q) return;
+    var answer = $("#helpAskAnswer");
+    answer.hidden = false;
+    answer.innerHTML = '<div class="help-answer-think"><span class="help-answer-spinner" aria-hidden="true"></span><span>WebGrowth AI is thinking…</span></div>';
+    API.askHelp(q).then(function (text) {
+      answer.innerHTML =
+        '<div class="help-answer-q">' + esc(q) + "</div>" +
+        '<div class="help-answer-text">' + esc(text) + "</div>";
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var suggestion = e.target.closest("[data-suggestion]");
+    if (suggestion) {
+      var q = suggestion.getAttribute("data-suggestion");
+      $("#helpAskInput").value = q;
+      askHelpQuestion(q);
+      return;
+    }
+    var guide = e.target.closest("[data-guide]");
+    if (guide) {
+      var g = helpData.guides.filter(function (x) { return x.id === guide.getAttribute("data-guide"); })[0];
+      if (g) openHelpArticle(g, "guide");
+      return;
+    }
+    var faqBtn = e.target.closest("[data-faq]");
+    if (faqBtn) {
+      var panel = document.getElementById(faqBtn.getAttribute("aria-controls"));
+      if (!panel) return;
+      var open = !panel.hidden;
+      panel.hidden = open;
+      faqBtn.setAttribute("aria-expanded", String(!open));
+      return;
+    }
+    var troubleBtn = e.target.closest("[data-trouble]");
+    if (troubleBtn) {
+      var tPanel = document.getElementById(troubleBtn.getAttribute("aria-controls"));
+      if (!tPanel) return;
+      var tOpen = !tPanel.hidden;
+      tPanel.hidden = tOpen;
+      troubleBtn.setAttribute("aria-expanded", String(!tOpen));
+    }
+  });
+
+  $("#helpAskBtn").addEventListener("click", function () {
+    askHelpQuestion($("#helpAskInput").value);
+  });
+
+  $("#helpAskInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      askHelpQuestion(this.value);
+    }
+  });
+
+  $("#helpSearchInput").addEventListener("input", function () {
+    applyHelpFilter(this.value);
+  });
+
+  $("#helpModalClose").addEventListener("click", function () {
+    closeModal($("#helpModal"));
+  });
+
+  $("#helpContactBtn").addEventListener("click", function () {
+    toast("Support contact information will be available soon.", "info");
+  });
+
+  $("#helpDocsBtn").addEventListener("click", function () {
+    toast("Documentation is coming soon. Use the quick help guides above.", "info");
   });
 
   /* ------------------------------------------------------------------------

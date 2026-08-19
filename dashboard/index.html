@@ -72,7 +72,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <a href="#" class="nav-item help-link" id="helpLink">
+        <a href="#/help" class="nav-item help-link" id="helpLink" data-route="help">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 3.5M12 17h.01"/></svg>
           Help
         </a>
@@ -777,6 +777,91 @@
           </div>
         </section>
 
+        <!-- ============ HELP & SUPPORT ============ -->
+        <section class="view" id="view-help">
+          <div class="content-inner help-view">
+            <div class="view-head">
+              <div>
+                <h2 class="view-title">Help &amp; Support</h2>
+                <p class="view-sub">Find answers, learn how WebGrowth AI works, or get help with a problem.</p>
+              </div>
+            </div>
+
+            <!-- ASK WEBGROWTH AI -->
+            <div class="card help-ask">
+              <div class="help-ask-head">
+                <span class="help-ask-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </span>
+                <div>
+                  <h2 class="card-title">Ask WebGrowth AI</h2>
+                  <p class="help-ask-sub">Describe the problem and get an instant answer from the help center (demo responses).</p>
+                </div>
+              </div>
+              <div class="help-ask-input-row">
+                <label class="visually-hidden" for="helpAskInput">Ask a question about WebGrowth AI</label>
+                <input type="text" id="helpAskInput" placeholder="How can we help you?" autocomplete="off" />
+                <button type="button" class="btn btn-primary" id="helpAskBtn">Ask</button>
+              </div>
+              <div class="help-suggestions" id="helpSuggestions">
+                <span class="help-suggest-title">Try asking:</span>
+                <button type="button" class="chip" data-suggestion="How do I run an audit?">How do I run an audit?</button>
+                <button type="button" class="chip" data-suggestion="Why is my score low?">Why is my score low?</button>
+                <button type="button" class="chip" data-suggestion="How do I export a report?">How do I export a report?</button>
+                <button type="button" class="chip" data-suggestion="How does AI Advisor work?">How does AI Advisor work?</button>
+              </div>
+              <div class="help-ask-answer" id="helpAskAnswer" hidden></div>
+            </div>
+
+            <!-- HELP SEARCH -->
+            <div class="card help-search">
+              <label class="visually-hidden" for="helpSearchInput">Search help articles</label>
+              <div class="help-search-row">
+                <svg class="help-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="helpSearchInput" placeholder="Search help articles, guides and questions…" autocomplete="off" />
+              </div>
+            </div>
+
+            <div class="help-no-results" id="helpNoResults" hidden>
+              <p class="help-no-results-title">No help articles found.</p>
+              <p class="help-no-results-text">Try another search term.</p>
+            </div>
+
+            <!-- QUICK HELP -->
+            <section class="help-section" aria-labelledby="helpQuickTitle">
+              <h2 class="help-section-title" id="helpQuickTitle">Quick help</h2>
+              <p class="help-section-sub">Step-by-step guides for the most common tasks.</p>
+              <div class="help-guides" id="helpGuides"></div>
+            </section>
+
+            <!-- POPULAR QUESTIONS -->
+            <section class="help-section" aria-labelledby="helpFaqTitle">
+              <h2 class="help-section-title" id="helpFaqTitle">Popular questions</h2>
+              <p class="help-section-sub">Answers to the questions WebGrowth AI users ask most.</p>
+              <div class="help-faq" id="helpFaq"></div>
+            </section>
+
+            <!-- TROUBLESHOOTING -->
+            <section class="help-section" aria-labelledby="helpTroubleTitle">
+              <h2 class="help-section-title" id="helpTroubleTitle">Troubleshooting</h2>
+              <p class="help-section-sub">Fixes for common setup and account problems.</p>
+              <div class="help-trouble" id="helpTrouble"></div>
+            </section>
+
+            <!-- CONTACT SUPPORT -->
+            <section class="help-section" aria-labelledby="helpContactTitle">
+              <div class="card help-contact">
+                <h2 class="card-title" id="helpContactTitle">Still need help?</h2>
+                <p class="help-contact-text">Our support team is here to help you get the most out of WebGrowth AI.</p>
+                <div class="help-contact-actions">
+                  <button type="button" class="btn btn-primary" id="helpContactBtn">Contact Support</button>
+                  <button type="button" class="btn btn-ghost" id="helpDocsBtn">View Documentation</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
       </main>
     </div>
   </div>
@@ -855,6 +940,19 @@
         <button class="btn btn-ghost" id="confirmCancel">Cancel</button>
         <button class="btn btn-danger" id="confirmOk">Confirm</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= HELP ARTICLE MODAL ================= -->
+  <div class="modal-backdrop" id="helpModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+      <div class="modal-head">
+        <h2 class="card-title" id="helpModalTitle">Help Article</h2>
+        <button class="icon-btn modal-close" id="helpModalClose" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="helpModalBody"></div>
     </div>
   </div>
 
